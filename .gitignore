@@ -2,6 +2,8 @@
 build/
 run/
 run-server/
+run-gametest/
+run-ui-qa/
 .idea/
 *.iml
 logs/

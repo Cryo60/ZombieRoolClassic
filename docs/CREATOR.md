@@ -1,0 +1,56 @@
+# Création d'une map Classic
+
+## Démarrage
+
+1. Ouvrir un monde créatif et l'onglet ZombieRool Classic.
+2. Poser les Player Spawners avec un espace libre au-dessus et un sol praticable.
+3. Poser les spawners de zombies et de spiders. Une case libre au-dessus de chaque marqueur est nécessaire.
+4. Construire les couloirs et placer Restrict pour barrer les passages aux ennemis. Aucun graphe de blocs Path n'est nécessaire.
+5. Placer les doubles coffres, tables d'enchantement et portes vanilla.
+6. Appuyer sur K pour démarrer. Tous les joueurs non spectateurs de la dimension participent ; une arrivée en cours de partie attend la prochaine manche.
+
+La création nécessite le niveau opérateur 2. Les modifications du texture kit nécessitent aussi le mode créatif et une partie arrêtée.
+
+## Boutique
+
+Utiliser le bloc d'achat en créatif ouvre son panneau Legacy4J. Viser le bloc permet aussi :
+
+```text
+/zrc shop price 12
+/zrc shop item
+/zrc shop region 10 64 10 12 66 10
+```
+
+`shop item` copie l'item tenu, son nombre et ses données. `shop region` définit la zone à retirer pour un obstacle (4096 blocs maximum). Sans zone, le marqueur constitue l'obstacle. Les blocs et leurs données reviennent en fin de partie.
+
+```text
+/zrc prices 10 50
+/zrc fog 8 64
+/zrc fog off
+/zrc start
+/zrc stop
+/zrc status
+/zrc reload
+```
+
+Le brouillard n'a que des distances de début/fin et une couleur blanche.
+
+## Texture kit
+
+Utiliser le Texture Kit ou `/zrc kit`. Choisir un slot et un fichier pour y affecter sa texture. Les boutons de forme donnent le bloc ou l'item correspondant. La texture reste partagée par toutes les formes du slot déjà placées.
+
+Glisser des PNG dans l'écran importe les textures dans le monde, à partir du slot sélectionné. Le champ de dossier et les boutons créent des dossiers et déplacent les textures. Un déplacement depuis les presets copie la texture dans le monde sans modifier le preset.
+
+L'éditeur accepte 16, 32 ou 64 pixels de large. Une animation est une bande verticale de frames carrées, jusqu'à 64 frames. Palette, couleur ARGB, dessin et duplication des frames sont disponibles. Glisser une bande PNG dans l'éditeur charge un atlas vertical. Maximum 64 Kio par PNG.
+
+Presets : `config/zombierool_classic/presets/zombierool/textures/`. Catalogue importé : `<monde>/zombierool_classic/texture_kit/catalog/`. Slots actifs : `texture_kit/slot_0.png` à `slot_31.png`.
+
+Le serveur valide les permissions, les chemins, les dimensions et la taille des uploads. Les slots actifs sont transmis aux joueurs. Noms, sons et opacités font partie des données du monde.
+
+## Remise à zéro en jeu
+
+Le journal démarre avant de donner l'équipement de partie. Il conserve le premier état des blocs modifiés, les données des conteneurs des chunks utilisés, les ticks programmés, les entités préexistantes chargées, l'heure et la météo. Il restaure ces données dans le serveur en cours et nettoie les entités créées pendant la partie. Aucun remplacement de fichier région ni redémarrage n'est effectué.
+
+Le journal persiste dans les SavedData : après une interruption, il tente la restauration au prochain démarrage. Les inventaires de création des joueurs déconnectés sont rendus à leur reconnexion. Les fichiers de packs et scripts sont des fichiers de création ; leurs modifications externes ne sont pas annulées par le journal de gameplay.
+
+Les règles fixes restent appliquées hors partie. La compatibilité avec les maps de l'autre mod ZombieRool est hors périmètre.

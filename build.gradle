@@ -2,6 +2,7 @@ plugins {
     id 'java'
     id 'idea'
     id 'net.minecraftforge.gradle' version '[6.0.14,6.2)'
+    id 'org.spongepowered.mixin' version '0.7.+'
 }
 version = mod_version
 group = 'me.cryo.zombieroolclassic'
@@ -26,6 +27,10 @@ minecraft {
             workingDirectory project.file('run-server')
             args '--nogui'
         }
+        gameTestServer {
+            workingDirectory project.file('run-gametest')
+            property 'forge.enabledGameTestNamespaces', 'zombierool_classic'
+        }
     }
 }
 repositories {
@@ -37,13 +42,21 @@ repositories {
     maven { url = 'https://maven.createmod.net' }
 }
 dependencies {
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    implementation 'org.luaj:luaj-jse:3.0.1'
+    minecraftLibrary 'org.luaj:luaj-jse:3.0.1'
+    jarJar('org.luaj:luaj-jse:3.0.1') {
+        jarJar.ranged(it, '[3.0,3.1)')
+        jarJar.pin(it, '3.0.1')
+    }
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
-    runtimeOnly fg.deobf('maven.modrinth:legacy4j:wfc6kTYb')
-    runtimeOnly fg.deobf('maven.modrinth:factory-api:nBiAgIKy')
+    implementation fg.deobf('maven.modrinth:legacy4j:wfc6kTYb')
+    implementation fg.deobf('maven.modrinth:factory-api:nBiAgIKy')
     runtimeOnly fg.deobf('maven.modrinth:effortless-building:VczKVetv')
     runtimeOnly fg.deobf('dev.engine-room.flywheel:flywheel-forge-1.20.1:1.0.6-beta-266')
     runtimeOnly fg.deobf('net.createmod.ponder:Ponder-Forge-1.20.1:1.0.91')
-    if (providers.gradleProperty('classic_render_mods').get().toBoolean()) {
+    def serverRun = gradle.startParameter.taskNames.any { it.tokenize(':').last().toLowerCase().contains('server') }
+    if (!serverRun && providers.gradleProperty('classic_render_mods').get().toBoolean()) {
         runtimeOnly fg.deobf('maven.modrinth:embeddium:UTbfe5d1')
         runtimeOnly fg.deobf('maven.modrinth:oculus:1.20.1-1.8.0')
     }
@@ -54,3 +67,12 @@ tasks.named('processResources', ProcessResources).configure {
 }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 tasks.named('jar').configure { finalizedBy 'reobfJar' }
+jarJar.enable()
+tasks.named('jar').configure { archiveClassifier = 'slim' }
+tasks.named('jarJar').configure { archiveClassifier = ''; finalizedBy 'reobfJarJar' }
+tasks.named('build').configure { dependsOn 'reobfJarJar' }
+mixin {
+    add sourceSets.main, 'classic.refmap.json'
+    config 'classic.mixins.json'
+}
+tasks.withType(Jar).configureEach { manifest.attributes('MixinConfigs': 'classic.mixins.json') }

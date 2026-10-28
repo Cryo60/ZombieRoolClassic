@@ -1,0 +1,57 @@
+package me.cryo.zombieroolclassic;
+
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.server.level.*;
+import net.minecraft.sounds.*;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
+import net.minecraft.world.item.*;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.*;
+import net.minecraftforge.network.NetworkHooks;
+
+public final class ClassicExplosive extends ThrowableItemProjectile {
+    private boolean rocket;
+    private int fuse = 45;
+    private float damage = 16;
+    public ClassicExplosive(EntityType<? extends ClassicExplosive> type, Level level) { super(type, level); }
+    public static void launch(ServerPlayer owner, boolean rocket, float damage) {
+        var projectile = Content.EXPLOSIVE.get().create(owner.level());
+        projectile.setOwner(owner); projectile.rocket = rocket; projectile.damage = damage; projectile.fuse = rocket ? 60 : 45;
+        projectile.setPos(owner.getX(), owner.getEyeY() - .1, owner.getZ());
+        projectile.setItem(new ItemStack(rocket ? Items.FIRE_CHARGE : Content.GRENADE.get()));
+        projectile.shootFromRotation(owner, owner.getXRot(), owner.getYRot(), 0, rocket ? 1.7f : .8f, .5f);
+        owner.level().addFreshEntity(projectile);
+    }
+    @Override protected Item getDefaultItem() { return Content.GRENADE.get(); }
+    @Override protected float getGravity() { return rocket ? 0 : .035f; }
+    @Override public void tick() {
+        super.tick();
+        if (!level().isClientSide && --fuse <= 0) explode();
+    }
+    @Override protected void onHit(HitResult hit) {
+        if (level().isClientSide) return;
+        if (rocket || hit instanceof EntityHitResult) explode();
+        else if(hit instanceof BlockHitResult block){var normal=net.minecraft.world.phys.Vec3.atLowerCornerOf(block.getDirection().getNormal());var velocity=getDeltaMovement();setPos(hit.getLocation().add(normal.scale(.03)));setDeltaMovement(velocity.subtract(normal.scale(2*velocity.dot(normal))).scale(.4));}
+    }
+    private void explode() {
+        if (isRemoved() || !(level() instanceof ServerLevel level)) return;
+        double radius = rocket ? 4 : 3;
+        for (var enemy : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(radius), e -> Content.enemy(e) && e.isAlive())) {
+            double distance = Math.sqrt(distanceToSqr(enemy)); if (distance > radius) continue;
+            Vec3 eye = enemy.getEyePosition();
+            var trace = level.clip(new net.minecraft.world.level.ClipContext(position().add(0,.2,0), eye, net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this));
+            if (trace.getType() != HitResult.Type.MISS) continue;
+            enemy.invulnerableTime = 0; enemy.hurt(level.damageSources().thrown(this, getOwner()), (float)(damage * (1 - .7 * distance / radius)));
+        }
+        level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, getX(), getY(), getZ(), 1, 0, 0, 0, 0);
+        level.playSound(null, blockPosition(), Content.EXPLOSION.get(), SoundSource.PLAYERS, 1, 1);
+        discard();
+    }
+    @Override public void addAdditionalSaveData(CompoundTag tag) { super.addAdditionalSaveData(tag); tag.putBoolean("rocket", rocket); tag.putInt("fuse", fuse); tag.putFloat("damage", damage); }
+    @Override public void readAdditionalSaveData(CompoundTag tag) { super.readAdditionalSaveData(tag); rocket = tag.getBoolean("rocket"); fuse = Math.max(1, Math.min(60, tag.getInt("fuse"))); damage = Math.max(1, Math.min(200, tag.getFloat("damage"))); }
+    @Override public Packet<ClientGamePacketListener> getAddEntityPacket() { return NetworkHooks.getEntitySpawningPacket(this); }
+}

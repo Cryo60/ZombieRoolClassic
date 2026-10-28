@@ -1,0 +1,98 @@
+package me.cryo.zombieroolclassic;
+
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.*;
+import net.minecraft.sounds.*;
+import net.minecraft.world.*;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.item.*;
+import net.minecraft.world.level.*;
+import net.minecraft.world.phys.*;
+import java.util.*;
+
+public final class GunItem extends Item {
+    public final String id;
+    public GunItem(String id) { super(new Item.Properties().stacksTo(1)); this.id = id; }
+    public static String identity(ItemStack stack) { return stack.getTag() != null && stack.getTag().contains("ClassicGun") ? stack.getTag().getString("ClassicGun") : ((GunItem)stack.getItem()).id; }
+    public static GunSpec spec(Level level, ItemStack stack) {
+        String id = identity(stack);
+        var custom = level instanceof ServerLevel server ? Packs.get(server).custom : ClientState.guns;
+        return custom.getOrDefault(id, GunSpec.BUILTIN.getOrDefault(id, GunSpec.BUILTIN.get("pistol")));
+    }
+    public static ItemStack stack(String id) {
+        var result = new ItemStack(Content.GUNS.containsKey(id) ? Content.GUNS.get(id).get() : Content.CUSTOM_GUN.get());
+        result.getOrCreateTag().putString("ClassicGun", id);
+        return result;
+    }
+    public static void prepare(ServerLevel level, ItemStack stack) {
+        if (!(stack.getItem() instanceof GunItem)) return;
+        var spec = spec(level, stack); stack.setHoverName(Component.literal(spec.name()+(stack.getOrCreateTag().getBoolean("ClassicPunched")?" [Pack-a-Punch]":"")));
+        if (spec.model() > 0) stack.getOrCreateTag().putInt("CustomModelData", spec.model());
+    }
+    private static int ammo(ItemStack stack, GunSpec spec) { return Math.max(0, Math.min(spec.magazine(), stack.getOrCreateTag().contains("ClassicAmmo") ? stack.getTag().getInt("ClassicAmmo") : spec.magazine())); }
+    @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        return InteractionResultHolder.pass(player.getItemInHand(hand));
+    }
+    @Override public int getUseDuration(ItemStack stack) { return 72000; }
+    @Override public UseAnim getUseAnimation(ItemStack stack) { return UseAnim.NONE; }
+    @Override public void onUseTick(Level level, LivingEntity entity, ItemStack stack, int remaining) {
+        // Firing is exclusively driven by the attack input packet (left click).
+    }
+    public static void reload(ServerPlayer p) {
+        var stack = p.getMainHandItem(); if (!(stack.getItem() instanceof GunItem)) return;
+        var spec = spec(p.level(), stack);
+        if (ammo(stack, spec) >= spec.magazine() || stack.getOrCreateTag().contains("ClassicReload")) return;
+        Item ammunition = spec.action().equals("rocket") ? Items.GUNPOWDER : Items.IRON_NUGGET;
+        if (!p.isCreative() && Payment.count(p, ammunition) == 0) { Match.tell(p, "Munitions : " + (ammunition == Items.GUNPOWDER ? "poudre à canon" : "pépites de fer")); return; }
+        stack.getOrCreateTag().putLong("ClassicReload", p.level().getGameTime() + spec.reloadTicks());
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.PLAYERS, .5f, 1.5f);
+    }
+    @Override public void inventoryTick(ItemStack stack, Level level, Entity owner, int slot, boolean selected) {
+        if (!(owner instanceof ServerPlayer p)) return;
+        prepare(p.serverLevel(), stack);
+        if (stack.getOrCreateTag().contains("ClassicReload") && level.getGameTime() >= stack.getTag().getLong("ClassicReload")) {
+            var spec = spec(level, stack); Item item = spec.action().equals("rocket") ? Items.GUNPOWDER : Items.IRON_NUGGET;
+            int needed = spec.magazine() - ammo(stack, spec), n = p.isCreative() ? needed : Math.min(needed, Payment.count(p, item));
+            if (n > 0) { if (!p.isCreative()) Payment.remove(p, item, n); stack.getOrCreateTag().putInt("ClassicAmmo", ammo(stack, spec) + n); }
+            stack.getOrCreateTag().remove("ClassicReload");
+        }
+    }
+    private static void shoot(ServerPlayer p, ItemStack stack) {
+        if (p.getCooldowns().isOnCooldown(stack.getItem()) || stack.getOrCreateTag().contains("ClassicReload")) return;
+        var spec = spec(p.level(), stack);
+        if (ammo(stack, spec) == 0 && !p.isCreative()) { reload(p); return; }
+        p.getCooldowns().addCooldown(stack.getItem(), spec.cooldown());
+        if (!p.isCreative()) stack.getOrCreateTag().putInt("ClassicAmmo", ammo(stack, spec) - 1);
+        var level = p.serverLevel(); float damage = spec.damage() * (stack.getOrCreateTag().getBoolean("ClassicPunched") ? 2 : 1);
+        if (spec.action().equals("rocket")) ClassicExplosive.launch(p, true, damage);
+        else {
+            Vec3 from = p.getEyePosition(), look = p.getLookAngle();
+            double spread = spec.spread() * .017453;
+            look = look.add(p.getRandom().nextGaussian() * spread, p.getRandom().nextGaussian() * spread, p.getRandom().nextGaussian() * spread).normalize();
+            Vec3 to = from.add(look.scale(spec.range()));
+            var block = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+            if (block.getType() != HitResult.Type.MISS) to = block.getLocation();
+            var hit = ProjectileUtil.getEntityHitResult(level, p, from, to, p.getBoundingBox().expandTowards(to.subtract(from)).inflate(1), e -> Content.enemy(e) && e.isAlive() && e.isPickable());
+            if (hit != null && hit.getEntity() instanceof LivingEntity target) {
+                target.invulnerableTime = 0; target.hurt(level.damageSources().playerAttack(p), damage);
+                level.sendParticles(ParticleTypes.CRIT, hit.getLocation().x, hit.getLocation().y, hit.getLocation().z, 3, .1, .1, .1, .02);
+            }
+            Vec3 flash = from.add(look.scale(.7));
+            level.sendParticles(ParticleTypes.SMOKE, flash.x, flash.y, flash.z, 2, .03, .03, .03, .01);
+        }
+        level.playSound(null, p.blockPosition(), stack.getOrCreateTag().getBoolean("ClassicPunched")?Content.UPGRADED_SHOT.get():spec.action().equals("rocket") ? SoundEvents.FIREWORK_ROCKET_LAUNCH : SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, .6f, spec.id().equals("sniper_rifle") ? .7f : 1.5f);
+        LuaScripts.fire(level, "on_shot", Match.get(level).wave, p.getGameProfile().getName());
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new me.cryo.zombieroolclassic.api.ClassicEvents.Shot(p,spec.id()));
+    }
+    public static void fire(ServerPlayer player){var stack=player.getMainHandItem();if(!player.isSpectator()&&stack.getItem() instanceof GunItem)shoot(player,stack);}
+    @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
+        if (level == null) return;
+        var spec = spec(level, stack);
+        lines.add(Component.literal(ammo(stack, spec) + " / " + spec.magazine() + " • R : recharger"));
+        lines.add(Component.literal(spec.action().equals("rocket") ? "Munitions : poudre à canon" : "Munitions : pépites de fer"));
+    }
+    @Override public boolean isFoil(ItemStack stack) { return stack.hasTag() && stack.getTag().getBoolean("ClassicPunched"); }
+}

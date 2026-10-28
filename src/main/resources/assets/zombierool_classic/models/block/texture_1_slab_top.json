@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "bottom": "zombierool_classic:block/texture_1",
+    "top": "zombierool_classic:block/texture_1",
+    "side": "zombierool_classic:block/texture_1"
+  }
+}

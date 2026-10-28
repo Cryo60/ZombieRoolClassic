@@ -1,0 +1,12 @@
+{
+  "id": "retro_rifle",
+  "name": "Retro Rifle",
+  "action": "hitscan",
+  "damage": 7,
+  "cooldown": 8,
+  "magazine": 12,
+  "reload_ticks": 32,
+  "range": 64,
+  "spread": 0.5,
+  "automatic": false
+}

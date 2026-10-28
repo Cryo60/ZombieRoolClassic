@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "bottom": "zombierool_classic:block/texture_27",
+    "top": "zombierool_classic:block/texture_27",
+    "side": "zombierool_classic:block/texture_27"
+  }
+}

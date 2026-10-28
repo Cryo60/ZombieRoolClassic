@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "zombierool_classic:block/texture_15_head",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "zombierool_classic:block/texture_15_head",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "zombierool_classic:block/texture_15_head",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "zombierool_classic:block/texture_15_head",
+      "y": 270
+    }
+  }
+}

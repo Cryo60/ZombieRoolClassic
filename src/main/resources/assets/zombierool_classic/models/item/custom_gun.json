@@ -1,0 +1,392 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "minecraft:item/iron_horse_armor"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 1
+      },
+      "model": "zombierool_classic:item/pack_1"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 2
+      },
+      "model": "zombierool_classic:item/pack_2"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 3
+      },
+      "model": "zombierool_classic:item/pack_3"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 4
+      },
+      "model": "zombierool_classic:item/pack_4"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 5
+      },
+      "model": "zombierool_classic:item/pack_5"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 6
+      },
+      "model": "zombierool_classic:item/pack_6"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7
+      },
+      "model": "zombierool_classic:item/pack_7"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 8
+      },
+      "model": "zombierool_classic:item/pack_8"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 9
+      },
+      "model": "zombierool_classic:item/pack_9"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 10
+      },
+      "model": "zombierool_classic:item/pack_10"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 11
+      },
+      "model": "zombierool_classic:item/pack_11"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 12
+      },
+      "model": "zombierool_classic:item/pack_12"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 13
+      },
+      "model": "zombierool_classic:item/pack_13"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 14
+      },
+      "model": "zombierool_classic:item/pack_14"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 15
+      },
+      "model": "zombierool_classic:item/pack_15"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 16
+      },
+      "model": "zombierool_classic:item/pack_16"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 17
+      },
+      "model": "zombierool_classic:item/pack_17"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 18
+      },
+      "model": "zombierool_classic:item/pack_18"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 19
+      },
+      "model": "zombierool_classic:item/pack_19"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 20
+      },
+      "model": "zombierool_classic:item/pack_20"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 21
+      },
+      "model": "zombierool_classic:item/pack_21"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 22
+      },
+      "model": "zombierool_classic:item/pack_22"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 23
+      },
+      "model": "zombierool_classic:item/pack_23"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 24
+      },
+      "model": "zombierool_classic:item/pack_24"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 25
+      },
+      "model": "zombierool_classic:item/pack_25"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 26
+      },
+      "model": "zombierool_classic:item/pack_26"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 27
+      },
+      "model": "zombierool_classic:item/pack_27"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 28
+      },
+      "model": "zombierool_classic:item/pack_28"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 29
+      },
+      "model": "zombierool_classic:item/pack_29"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 30
+      },
+      "model": "zombierool_classic:item/pack_30"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 31
+      },
+      "model": "zombierool_classic:item/pack_31"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 32
+      },
+      "model": "zombierool_classic:item/pack_32"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 33
+      },
+      "model": "zombierool_classic:item/pack_33"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 34
+      },
+      "model": "zombierool_classic:item/pack_34"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 35
+      },
+      "model": "zombierool_classic:item/pack_35"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 36
+      },
+      "model": "zombierool_classic:item/pack_36"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 37
+      },
+      "model": "zombierool_classic:item/pack_37"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 38
+      },
+      "model": "zombierool_classic:item/pack_38"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 39
+      },
+      "model": "zombierool_classic:item/pack_39"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 40
+      },
+      "model": "zombierool_classic:item/pack_40"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 41
+      },
+      "model": "zombierool_classic:item/pack_41"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 42
+      },
+      "model": "zombierool_classic:item/pack_42"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 43
+      },
+      "model": "zombierool_classic:item/pack_43"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 44
+      },
+      "model": "zombierool_classic:item/pack_44"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 45
+      },
+      "model": "zombierool_classic:item/pack_45"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 46
+      },
+      "model": "zombierool_classic:item/pack_46"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 47
+      },
+      "model": "zombierool_classic:item/pack_47"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 48
+      },
+      "model": "zombierool_classic:item/pack_48"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 49
+      },
+      "model": "zombierool_classic:item/pack_49"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 50
+      },
+      "model": "zombierool_classic:item/pack_50"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 51
+      },
+      "model": "zombierool_classic:item/pack_51"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 52
+      },
+      "model": "zombierool_classic:item/pack_52"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 53
+      },
+      "model": "zombierool_classic:item/pack_53"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 54
+      },
+      "model": "zombierool_classic:item/pack_54"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 55
+      },
+      "model": "zombierool_classic:item/pack_55"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 56
+      },
+      "model": "zombierool_classic:item/pack_56"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 57
+      },
+      "model": "zombierool_classic:item/pack_57"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 58
+      },
+      "model": "zombierool_classic:item/pack_58"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 59
+      },
+      "model": "zombierool_classic:item/pack_59"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 60
+      },
+      "model": "zombierool_classic:item/pack_60"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 61
+      },
+      "model": "zombierool_classic:item/pack_61"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 62
+      },
+      "model": "zombierool_classic:item/pack_62"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 63
+      },
+      "model": "zombierool_classic:item/pack_63"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 64
+      },
+      "model": "zombierool_classic:item/pack_64"
+    }
+  ]
+}

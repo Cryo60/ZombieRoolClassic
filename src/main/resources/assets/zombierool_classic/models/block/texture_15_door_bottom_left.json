@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/door_bottom_left",
+  "textures": {
+    "top": "zombierool_classic:block/texture_15",
+    "bottom": "zombierool_classic:block/texture_15"
+  }
+}

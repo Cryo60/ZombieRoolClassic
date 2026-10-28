@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "zombierool_classic:block/player_spawner"
+    }
+  }
+}

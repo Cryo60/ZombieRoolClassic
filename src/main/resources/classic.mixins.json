@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "me.cryo.zombieroolclassic.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "classic.refmap.json",
+  "mixins": ["ChunkMapAccess", "LevelChunkJournalMixin"],
+  "injectors": {"defaultRequire": 1}
+}

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {
+    "bottom": "zombierool_classic:block/texture_24",
+    "top": "zombierool_classic:block/texture_24",
+    "side": "zombierool_classic:block/texture_24"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "buy": {
+    "sounds": [
+      {
+        "name": "zombierool_classic:buy",
+        "stream": false
+      }
+    ]
+  },
+  "explosion_old": {
+    "sounds": [
+      {
+        "name": "zombierool_classic:explosion_old",
+        "stream": false
+      }
+    ]
+  },
+  "gun_fire_upgraded": {
+    "sounds": [
+      {
+        "name": "zombierool_classic:gun_fire_upgraded",
+        "stream": false
+      }
+    ]
+  },
+  "start_zombie": {
+    "sounds": [
+      {
+        "name": "zombierool_classic:start_zombie",
+        "stream": false
+      }
+    ]
+  },
+  "zombie_soundtrack": {
+    "sounds": [
+      {
+        "name": "zombierool_classic:zombie_soundtrack",
+        "stream": true
+      }
+    ]
+  }
+}

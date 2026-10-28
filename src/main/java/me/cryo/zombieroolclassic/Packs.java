@@ -1,0 +1,88 @@
+package me.cryo.zombieroolclassic;
+
+import com.google.gson.*;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraftforge.fml.loading.FMLPaths;
+import java.io.*;
+import java.nio.*;
+import java.nio.file.*;
+import java.util.*;
+
+public final class Packs {
+    private static final Map<ServerLevel, Packs> LOADED = new WeakHashMap<>();
+    public final Map<String, GunSpec> custom = new LinkedHashMap<>();
+    public final Map<String, byte[]> assets = new LinkedHashMap<>();
+    public static Packs get(ServerLevel level) { return LOADED.computeIfAbsent(level, Packs::load); }
+    public static void clear() { LOADED.clear(); }
+    public static void reload(ServerLevel level) {
+        LOADED.put(level, load(level)); LuaScripts.reload(level);
+        for (var player : level.players()) Network.assets(player);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new me.cryo.zombieroolclassic.api.ClassicEvents.PacksReloaded(level,get(level).custom.size()));
+    }
+    public static byte[] png(Path file, boolean gun) throws IOException {
+        if (Files.isSymbolicLink(file) || Files.size(file) > 65536) throw new IOException("PNG trop grand ou lien symbolique");
+        byte[] bytes = Files.readAllBytes(file); validatePng(bytes, gun); return bytes;
+    }
+    public static void validatePng(byte[] bytes, boolean gun) throws IOException {
+        if (bytes.length < 33 || bytes.length > 65536 || ByteBuffer.wrap(bytes).getLong() != 0x89504E470D0A1A0AL) throw new IOException("PNG invalide");
+        var data = ByteBuffer.wrap(bytes); int width = data.getInt(16), height = data.getInt(20);
+        if (gun ? width != 16 || height != 16 : (width != 16 && width != 32 && width != 64) || height < width || height % width != 0 || height > width*64) throw new IOException(gun ? "Les armes doivent mesurer exactement 16x16" : "Texture 16, 32 ou 64 pixels, 64 frames maximum");
+        // Decode as well: a forged IHDR must not masquerade as a valid asset.
+        var decoded = javax.imageio.ImageIO.read(new ByteArrayInputStream(bytes));
+        if (decoded == null || decoded.getWidth() != width || decoded.getHeight() != height) throw new IOException("PNG illisible");
+    }
+    public static boolean safeId(String name) { return name != null && name.matches("[a-z0-9_]{1,48}"); }
+    private static Packs load(ServerLevel level) {
+        var result = new Packs(); Path root = ClassicMap.folder(level);
+        try {
+            Files.createDirectories(root.resolve("guns/textures")); Files.createDirectories(root.resolve("texture_kit")); Files.createDirectories(root.resolve("scripts"));
+            exportPresets();
+            try (var stream = Files.list(root.resolve("guns"))) {
+                var files = stream.filter(p -> p.getFileName().toString().endsWith(".json") && !Files.isSymbolicLink(p)).sorted().limit(64).toList();
+                for (Path file : files) try {
+                    if (Files.size(file) > 16384) throw new IOException("Définition trop grande");
+                    var json = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+                    String id = json.get("id").getAsString();
+                    if (!safeId(id) || GunSpec.BUILTIN.containsKey(id) || result.custom.containsKey(id)) throw new IOException("Identité réservée ou dupliquée");
+                    int model = result.custom.size() + 1;
+                    var spec = new GunSpec(id, json.get("name").getAsString(), string(json, "action", "hitscan"), number(json,"damage",6),
+                        integer(json,"cooldown",8), integer(json,"magazine",8), integer(json,"reload_ticks",30), number(json,"range",48), number(json,"spread",1),
+                        json.has("automatic") && json.get("automatic").getAsBoolean(), model);
+                    byte[] texture = png(root.resolve("guns/textures/" + id + ".png"), true);
+                    result.custom.put(id, spec); result.assets.put("textures/item/pack_" + model + ".png", texture);
+                } catch (Exception e) { com.mojang.logging.LogUtils.getLogger().warn("Classic refuse le pack {} : {}", file.getFileName(), e.getMessage()); }
+            }
+            for (int slot = 0; slot < Content.TEXTURE_SLOTS; slot++) {
+                Path file = root.resolve("texture_kit/slot_" + slot + ".png");
+                if (Files.isRegularFile(file)) try { result.assets.put("textures/block/texture_" + slot + ".png", png(file, false)); }
+                catch (IOException e) { com.mojang.logging.LogUtils.getLogger().warn("Texture kit slot {} : {}", slot, e.getMessage()); }
+            }
+        } catch (IOException e) { com.mojang.logging.LogUtils.getLogger().error("Impossible de charger les packs Classic", e); }
+        return result;
+    }
+    private static String string(JsonObject json, String key, String fallback) { return json.has(key) ? json.get(key).getAsString() : fallback; }
+    private static float number(JsonObject json, String key, float fallback) { return json.has(key) ? json.get(key).getAsFloat() : fallback; }
+    private static int integer(JsonObject json, String key, int fallback) { return json.has(key) ? json.get(key).getAsInt() : fallback; }
+    public static void installTexture(ServerLevel level, int slot, String file) throws IOException {
+        if (slot < 0 || slot >= Content.TEXTURE_SLOTS || !file.matches("[a-zA-Z0-9_./-]{1,160}") || file.contains("..")) throw new IOException("Chemin ou slot invalide");
+        Path base = FMLPaths.CONFIGDIR.get().resolve(Content.ID).resolve("presets").toAbsolutePath().normalize();
+        Path source = base.resolve(file).normalize();
+        if (!source.startsWith(base) || !source.toRealPath().startsWith(base.toRealPath())) throw new IOException("Texture hors des presets");
+        byte[] bytes = png(source, false);
+        Path output = ClassicMap.folder(level).resolve("texture_kit/slot_" + slot + ".png"); Files.createDirectories(output.getParent()); Files.write(output, bytes);
+        reload(level);
+    }
+    public static void exportPresets() throws IOException {
+        Path base = FMLPaths.CONFIGDIR.get().resolve(Content.ID).resolve("presets/zombierool/textures"); Files.createDirectories(base);
+        try (var index = Packs.class.getResourceAsStream("/assets/" + Content.ID + "/presets/zombierool/index.json")) {
+            if (index == null) return;
+            for (var entry : JsonParser.parseReader(new InputStreamReader(index, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonArray()) {
+                String name = entry.getAsString(); if (!name.matches("[a-zA-Z0-9_-]+\\.png")) continue;
+                Path output = base.resolve(name); if (Files.exists(output)) continue;
+                try (var input = Packs.class.getResourceAsStream("/assets/" + Content.ID + "/presets/zombierool/textures/" + name)) {
+                    if (input != null) Files.copy(input, output);
+                }
+            }
+        }
+    }
+}

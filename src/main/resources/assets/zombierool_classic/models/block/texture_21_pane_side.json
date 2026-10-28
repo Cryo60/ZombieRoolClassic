@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/template_glass_pane_side",
+  "textures": {
+    "pane": "zombierool_classic:block/texture_21",
+    "edge": "zombierool_classic:block/texture_21"
+  }
+}

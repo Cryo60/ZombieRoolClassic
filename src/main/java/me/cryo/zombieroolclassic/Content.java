@@ -1,0 +1,91 @@
+package me.cryo.zombieroolclassic;
+
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.item.*;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.*;
+import java.util.*;
+import java.util.function.Supplier;
+
+public final class Content {
+    public static final String ID = ZombieRoolClassic.MOD_ID;
+    public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, ID);
+    public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, ID);
+    public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, ID);
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, ID);
+    public static final DeferredRegister<net.minecraft.sounds.SoundEvent> SOUNDS=DeferredRegister.create(ForgeRegistries.SOUND_EVENTS,ID);
+    public static final RegistryObject<net.minecraft.sounds.SoundEvent> MUSIC=sound("zombie_soundtrack"),BUY=sound("buy"),EXPLOSION=sound("explosion_old"),UPGRADED_SHOT=sound("gun_fire_upgraded"),START=sound("start_zombie");
+    private static RegistryObject<net.minecraft.sounds.SoundEvent> sound(String id){return SOUNDS.register(id,()->net.minecraft.sounds.SoundEvent.createVariableRangeEvent(new net.minecraft.resources.ResourceLocation(ID,id)));}
+    public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(net.minecraft.core.registries.Registries.CREATIVE_MODE_TAB, ID);
+    public static final Map<String, RegistryObject<Item>> GUNS = new LinkedHashMap<>();
+    public static final RegistryObject<Item> CUSTOM_GUN = ITEMS.register("custom_gun", () -> new GunItem("custom"));
+    public static final RegistryObject<Item> GRENADE = ITEMS.register("grenade", GrenadeItem::new);
+    public static final RegistryObject<Item> TEXTURE_KIT = ITEMS.register("texture_kit",()->new Item(new Item.Properties().stacksTo(1)){
+        @Override public net.minecraft.world.InteractionResultHolder<ItemStack> use(net.minecraft.world.level.Level level,net.minecraft.world.entity.player.Player p,net.minecraft.world.InteractionHand hand){
+            if(p instanceof net.minecraft.server.level.ServerPlayer player && p.isCreative() && p.hasPermissions(2)){Network.assets(player);Network.menu(player,"kit");}
+            return net.minecraft.world.InteractionResultHolder.sidedSuccess(p.getItemInHand(hand),level.isClientSide);
+        }
+    });
+    public static final RegistryObject<Block> PLAYER_SPAWNER = block("player_spawner", () -> new MarkerBlock("player"));
+    public static final RegistryObject<Block> ZOMBIE_SPAWNER = block("zombie_spawner", () -> new MarkerBlock("zombie"));
+    public static final RegistryObject<Block> SPIDER_SPAWNER = block("spider_spawner", () -> new MarkerBlock("spider"));
+    public static final RegistryObject<Block> RESTRICT = block("restrict", RestrictBlock::new);
+    public static final RegistryObject<Block> OBSTACLE = block("buyable_obstacle", () -> new ShopBlock(false));
+    public static final RegistryObject<Block> WEAPON = block("buyable_weapon", () -> new ShopBlock(true));
+    public static final RegistryObject<BlockEntityType<ShopBlock.Data>> SHOP_DATA = BLOCK_ENTITIES.register("shop",
+        () -> BlockEntityType.Builder.of(ShopBlock.Data::new, OBSTACLE.get(), WEAPON.get()).build(null));
+    public static final RegistryObject<EntityType<ClassicZombie>> ZOMBIE = ENTITIES.register("zombie",
+        () -> EntityType.Builder.of(ClassicZombie::new, MobCategory.MONSTER).sized(.6f, 1.95f).clientTrackingRange(10).build(ID + ":zombie"));
+    public static final RegistryObject<EntityType<ClassicSpider>> SPIDER = ENTITIES.register("spider",
+        () -> EntityType.Builder.of(ClassicSpider::new, MobCategory.MONSTER).sized(.9f, .45f).clientTrackingRange(10).build(ID + ":spider"));
+    public static final RegistryObject<EntityType<ClassicExplosive>> EXPLOSIVE = ENTITIES.register("explosive",
+        () -> EntityType.Builder.<ClassicExplosive>of(ClassicExplosive::new, MobCategory.MISC).sized(.25f, .25f).clientTrackingRange(8).updateInterval(2).build(ID + ":explosive"));
+    public static final int TEXTURE_SLOTS = 32;
+    public static final List<RegistryObject<Block>> TEXTURE_BLOCKS = new ArrayList<>();
+    static {
+        for (String name : List.of("pistol", "assault_rifle", "heavy_rifle", "light_rifle", "sniper_rifle", "rocket_launcher")) {
+            GUNS.put(name, ITEMS.register(name, () -> new GunItem(name)));
+        }
+        for (int i = 0; i < TEXTURE_SLOTS; i++) {
+            final int slot=i;
+            String name = "texture_" + i;
+            var cube = block(name, () -> TextureBlocks.cube(slot,false));
+            TEXTURE_BLOCKS.add(cube);
+            block(name + "_stairs", () -> TextureBlocks.stairs(slot,() -> cube.get().defaultBlockState()));
+            block(name + "_slab", () -> TextureBlocks.slab(slot));
+            block(name + "_fence", () -> TextureBlocks.fence(slot));
+            block(name + "_wall", () -> TextureBlocks.wall(slot));
+            block(name + "_pane", () -> TextureBlocks.pane(slot));
+            block(name + "_door", () -> TextureBlocks.door(slot));
+            block(name + "_head", () -> TextureBlocks.cube(slot,true));
+            ITEMS.register(name+"_item",()->new Item(new Item.Properties()));
+        }
+        TABS.register("classic", () -> CreativeModeTab.builder().title(Component.literal("ZombieRool Classic"))
+            .icon(() -> new ItemStack(GUNS.get("pistol").get())).displayItems((params, out) -> {
+                GUNS.values().forEach(g -> out.accept(g.get())); out.accept(GRENADE.get());out.accept(TEXTURE_KIT.get());
+                for (var b : List.of(PLAYER_SPAWNER, ZOMBIE_SPAWNER, SPIDER_SPAWNER, RESTRICT, OBSTACLE, WEAPON)) out.accept(b.get());
+                for(var b:BLOCKS.getEntries())if(b.getId().getPath().startsWith("texture_")&&!b.getId().getPath().endsWith("_water"))out.accept(b.get());
+            }).build());
+    }
+    private static BlockBehaviour.Properties decor() { return BlockBehaviour.Properties.of().strength(2).sound(SoundType.STONE); }
+    private static RegistryObject<Block> block(String name, Supplier<Block> factory) {
+        var result = BLOCKS.register(name, factory);
+        ITEMS.register(name, () -> new BlockItem(result.get(), new Item.Properties()));
+        return result;
+    }
+    public static void register(IEventBus bus) {
+        TextureWater.register(bus);
+        ITEMS.register(bus); BLOCKS.register(bus); ENTITIES.register(bus); BLOCK_ENTITIES.register(bus); TABS.register(bus);SOUNDS.register(bus);
+        bus.addListener(Content::attributes);
+    }
+    private static void attributes(EntityAttributeCreationEvent e) {
+        e.put(ZOMBIE.get(), ClassicZombie.createAttributes().build());
+        e.put(SPIDER.get(), ClassicSpider.createAttributes().build());
+    }
+    public static boolean enemy(Entity e) { return e instanceof ClassicZombie || e instanceof ClassicSpider; }
+}

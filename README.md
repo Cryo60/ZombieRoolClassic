@@ -1,27 +1,56 @@
 # ZombieRool Classic
 
-Base neuve de mod Minecraft 1.20.1 / Forge 47.4.10, Java 17.
-Aucun code ni gameplay repris du projet ZombieRool existant.
+Mod autonome Minecraft **1.20.1 / Forge 47.4.10 / Java 17**. Legacy4J **1.8.6 LTS** et Factory API **2.2.9** sont requis. La compatibilité avec les maps du mod ZombieRool original est hors périmètre.
 
-Legacy4J 1.8.6 LTS et Factory API 2.2.9 sont requis et declares dans `mods.toml`.
-Leurs fichiers ne sont pas embarques dans le JAR du mod.
+## Jouer et créer
 
-L'environnement de developpement inclut Effortless Building 3.11, Flywheel et Ponder.
-Embeddium 0.3.31 et Oculus 1.8.0 sont actives pour les essais de compatibilite.
-Compilation et demarrage du client verifies le 28 octobre 2026 avec tous ces mods.
-Aucun shader pack ni test de monde effectue.
-Pour un lancement sans ces deux mods : `./gradlew runClient -Pclassic_render_mods=false`.
+- **K** : menu Classic, avec les panneaux et la navigation natifs de Legacy4J.
+- **R** : recharger. Les balles consomment des pépites de fer ; les roquettes de la poudre à canon.
+- **Clic gauche** : tirer ; maintien pour les armes automatiques. Le clic droit reste disponible pour les achats et les interactions.
+- En créatif, placer un **Player Spawner** et un **Zombie Spawner** ou **Spider Spawner**, puis démarrer depuis le menu ou `/zrc start`.
+- Les joueurs éliminés perdent leur équipement de partie et reviennent à la manche suivante. Si toute l'équipe est éliminée, la partie se termine.
+- Le journal remet la map et les inventaires de création à leur état d'avant partie **sans déconnexion**.
 
-- Compiler : `./gradlew build`
-- Tester le client : `./gradlew runClient`
-- JAR : `build/libs/zombierool-classic-0.1.0.jar`
+Les zombies utilisent les déplacements et attaques Minecraft et ciblent le joueur valide le plus proche sans limite de distance. Ils ne brûlent pas au soleil, mais restent vulnérables au feu. Les spiders sont de petits crawlers bondissants sans gaz. **Restrict** bloque les mobs et laisse passer les joueurs et projectiles ; aucun bloc Path n'est nécessaire.
 
-Sous Windows, utiliser `gradlew.bat`. Configurer JAVA_HOME avec un JDK 17.
-Les dossiers texture, textures, sound et sounds sont exclus de Git a tous les niveaux.
+## Achats
 
-## IntelliJ IDEA
+Un ennemi laisse une chair putréfiée. Double coffre = **Mystery Box**, table d'enchantement = **Pack-a-Punch**, porte fermée = défense à six impacts. S'accroupir et utiliser une porte endommagée la répare. Les portes détruites reviennent à la manche suivante.
 
-Ouvrir ce dossier comme projet Gradle, avec le wrapper et Java 17 comme JVM Gradle.
-Les configurations partagees `Classic - Client`, `Classic - Serveur` et
-`Classic - Compiler` sont disponibles dans le menu Run.
-`./gradlew genIntellijRuns` regenere aussi les lancements natifs Forge pour le debogage.
+Prix par défaut : **10 chairs** pour la Mystery Box et **50** pour le Pack-a-Punch. **Un seul lingot de fer, une patate ou une carotte** peut payer n'importe quel achat ; l'item est consommé. Le troc tenu en main est prioritaire.
+
+Les **Buyable Weapon** et **Buyable Obstacle** ont un panneau de réglages en créatif. Les ventes acceptent les armes Classic et l'arsenal Minecraft. Le Pack-a-Punch double les dégâts des guns et améliore les armes Minecraft compatibles, une seule fois.
+
+## Texture kit et extensions
+
+Le **Texture Kit** offre 32 slots, des dossiers, les presets des décors ZombieRool, l'import PNG par glisser-déposer, un éditeur de pixels et d'animations, les sons et l'opacité. Formes : cube, escalier, dalle, barrière, muret, vitre, porte, tête, eau et item. Les textures du monde sont envoyées aux joueurs du serveur.
+
+Les sprites du Bureau sont intégrés localement pour Pistol, Assault Rifle, Heavy Rifle, Light Rifle, Sniper Rifle, Rocket Launcher et Grenade. Les sons de tir Minecraft sont provisoires. Les PNG des packs de guns doivent mesurer **exactement 16×16** ; cette limite ne concerne pas le texture kit.
+
+L'onglet créatif est enregistré dans Forge et dans le catalogue natif Legacy4J. La musique vanilla est remplacée par `zombie_soundtrack` en boucle. Les sons fournis pour les achats, le début de partie, les explosions et les tirs améliorés sont intégrés.
+
+[Guide de création](docs/CREATOR.md) · [API Java, Lua et guns](docs/API.md) · [Exemples](examples/)
+
+## Règles fixes
+
+Pas de cycle jour/nuit, pas de spawn naturel, aucun mob autre que les ennemis Classic, pas de propagation du feu, pas de PvP ni de destruction des décors par les mobs. `keepInventory` reste activé pour le moteur mais l'inventaire de partie est explicitement vidé à la mort. Les modifications contraires aux règles sont refusées.
+
+## Développement
+
+IntelliJ IDEA : ouvrir ce dossier avec le wrapper Gradle et Java 17. Configurations **Classic - Client**, **Classic - Serveur**, **Classic - Compiler**. `gradlew.bat genIntellijRuns` génère les lancements natifs Forge.
+
+```powershell
+.\gradlew.bat build
+.\gradlew.bat runGameTestServer
+.\gradlew.bat runClient
+```
+
+JAR complet : `build/libs/zombierool-classic-0.1.0.jar`, avec LuaJ embarqué. Ne pas distribuer le JAR `slim` seul. Effortless Building, Embeddium et Oculus restent des dépendances de test externes. Les deux derniers sont exclus des lancements Gradle serveur ; `-Pclassic_render_mods=false` les désactive aussi pour le client.
+
+Les dossiers `texture`, `textures`, `sound` et `sounds` restent exclus de Git, y compris dans les presets. Pour préparer les assets locaux après un clone :
+
+```powershell
+python tools/prepare_assets.py --guns "C:/chemin/Classic/item" --zombierool "D:/Dev/ZombieRool" --minecraft "C:/chemin/client-1.20.1.jar"
+```
+
+Le code, les modèles, les langues, les définitions et la liste des presets sont versionnés ; les images et sons privés ne le sont pas.

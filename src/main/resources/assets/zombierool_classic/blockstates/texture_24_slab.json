@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "zombierool_classic:block/texture_24_slab"
+    },
+    "type=top": {
+      "model": "zombierool_classic:block/texture_24_slab_top"
+    },
+    "type=double": {
+      "model": "zombierool_classic:block/texture_24"
+    }
+  }
+}
