@@ -11,6 +11,7 @@ logs/
 **/textures/
 **/sound/
 **/sounds/
+**/presets/**/*.png
 *.ogg
 *.wav
 *.mp3

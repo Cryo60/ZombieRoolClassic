@@ -20,6 +20,7 @@
       "zombierool_classic:restrict",
       "zombierool_classic:buyable_weapon",
       "zombierool_classic:buyable_obstacle",
+      "zombierool_classic:barricaded_door",
       "zombierool_classic:texture_0",
       "zombierool_classic:texture_0_stairs",
       "zombierool_classic:texture_0_slab",

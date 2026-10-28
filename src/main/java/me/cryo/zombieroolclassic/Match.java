@@ -20,6 +20,7 @@ public final class Match {
     public int wave, remaining, intermission;
     private int spawnClock;
     public final Set<UUID> enemies = new HashSet<>(), participants = new HashSet<>(), eliminated = new HashSet<>();
+    public final Set<Integer> unlockedChannels=new HashSet<>();
     private final Map<BlockPos, Integer> doorHealth = new HashMap<>();
     private final Set<BlockPos> brokenDoors = new HashSet<>();
     private final Map<UUID, net.minecraft.world.level.GameType> modes = new HashMap<>();
@@ -44,11 +45,13 @@ public final class Match {
         if (active) throw new IllegalStateException("Une partie est déjà en cours.");
         if (map.positions("player").isEmpty() || (map.positions("zombie").isEmpty() && map.positions("spider").isEmpty()))
             throw new IllegalStateException("Pose au moins un Player Spawner et un spawner ennemi.");
+        unlockedChannels.clear();
+        if(map.positions("player").stream().noneMatch(pos->Channels.active(level,pos))||java.util.stream.Stream.concat(map.positions("zombie").stream(),map.positions("spider").stream()).noneMatch(pos->Channels.active(level,pos)))throw new IllegalStateException("Au moins un spawner joueur et ennemi doit démarrer sur le canal 0.");
         for (var p : level.players()) if (p.isAlive()&&!p.isSpectator()) { participants.add(p.getUUID()); modes.put(p.getUUID(), p.gameMode.getGameModeForPlayer()); }
         if (participants.isEmpty()) throw new IllegalStateException("Aucun joueur disponible.");
         WorldJournal.begin(level);
         active = true; wave = 0; remaining = 0; intermission = 100; spawnClock = 0;
-        doorHealth.clear(); brokenDoors.clear();
+        doorHealth.clear(); brokenDoors.clear();unlockedChannels.clear();MysteryBox.begin(level);
         for (var p : level.players()) if (participants.contains(p.getUUID())) equip(p);
         announce("ZombieRool Classic : la partie commence !"); LuaScripts.fire(level, "on_game_start", 0, ""); net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new me.cryo.zombieroolclassic.api.ClassicEvents.MatchStarted(level)); sync();
         for(var p:level.players())p.playNotifySound(Content.START.get(),net.minecraft.sounds.SoundSource.PLAYERS,1,1);
@@ -56,14 +59,16 @@ public final class Match {
     private void equip(ServerPlayer p) {
         p.getInventory().clearContent(); p.setGameMode(GameType.ADVENTURE); p.setHealth(p.getMaxHealth());
         p.getFoodData().eat(20, 1); p.clearFire(); p.removeAllEffects();
-        p.getInventory().add(GunItem.stack("pistol")); p.getInventory().add(new ItemStack(Items.IRON_NUGGET, 64));
-        p.getInventory().add(new ItemStack(Content.GRENADE.get(), 2));
+        Loadout.reset(p);var pistol=GunItem.stack("pistol");GunItem.prepare(level,pistol);p.getInventory().setItem(0,pistol);
         var positions = new ArrayList<>(ClassicMap.get(level).positions("player"));
+        positions.removeIf(pos->!Channels.active(level,pos));
         var pos = positions.get(Math.floorMod(p.getUUID().hashCode(), positions.size()));
         level.getChunkAt(pos); p.teleportTo(level, pos.getX() + .5, pos.getY() + 1, pos.getZ() + .5, p.getYRot(), 0);
     }
     public void tick() {
         if (!active) return;
+        MysteryBox.tick(level);
+        for(var p:level.players()){Loadout.enforce(p);Interaction.tick(p);if(level.getGameTime()%2==0)Network.inventory(p);}
         participants.removeIf(id -> { var p = level.getServer().getPlayerList().getPlayer(id); return p == null || p.level() != level; });
         if (participants.isEmpty() || level.players().stream().noneMatch(p -> participants.contains(p.getUUID()) && !eliminated.contains(p.getUUID()) && p.isAlive() && !p.isSpectator())) {
             announce("Fin de partie — manche " + wave); stop(); return;
@@ -83,14 +88,16 @@ public final class Match {
             if (p != null && p.level() == level && p.isAlive()) equip(p);
         }
         eliminated.clear();
-        restoreDoors();
-        remaining = Math.min(500, (6 + (wave - 1) * 3) * participants.size());
+        for(var p:level.players())if(participants.contains(p.getUUID())&&!p.isSpectator())Loadout.wave(p);
+        remaining = WaveManager.count(wave,participants.size());
         announce("Manche " + wave + " — " + remaining + " ennemis"); LuaScripts.fire(level, "on_wave_start", wave, ""); net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new me.cryo.zombieroolclassic.api.ClassicEvents.Wave(level,wave,true)); sync();
     }
     private boolean spawn() {
         var map = ClassicMap.get(level);
         boolean spider = !map.positions("spider").isEmpty() && (map.positions("zombie").isEmpty() || level.random.nextInt(4) == 0);
         var points = new ArrayList<>(map.positions(spider ? "spider" : "zombie"));
+        points.removeIf(pos->!Channels.active(level,pos));
+        if(points.isEmpty()){points.addAll(map.positions(spider?"zombie":"spider"));points.removeIf(pos->!Channels.active(level,pos));spider=!spider;}
         if (points.isEmpty()) return false;
         Collections.shuffle(points, new Random(level.random.nextLong()));
         for (BlockPos point : points) {
@@ -99,7 +106,7 @@ public final class Match {
             if (mob == null) return false;
             mob.moveTo(point.getX() + .5, point.getY() + 1, point.getZ() + .5, 0, 0);
             if (!level.noCollision(mob)) { mob.discard(); continue; }
-            mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(Math.min(300, 10 + wave * 2)); mob.setHealth(mob.getMaxHealth());
+            WaveManager.apply(mob,wave);
             mob.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(64);
             mob.getPersistentData().putBoolean("ClassicWave", true);
             keepTicking(level, mob.blockPosition());
@@ -123,9 +130,10 @@ public final class Match {
     public void stop() {
         if (!active) {WorldJournal.recover(level);sync();return;}
         active = false;
+        MysteryBox.clear(level);Interaction.clear(level);
         for (var entity : level.getAllEntities()) if (Content.enemy(entity)) entity.discard();
         WorldJournal.restore(level);
-        enemies.clear(); participants.clear(); eliminated.clear(); modes.clear(); remaining = 0; intermission = 0; doorHealth.clear(); brokenDoors.clear(); sync();
+        enemies.clear(); participants.clear(); eliminated.clear(); modes.clear();unlockedChannels.clear(); remaining = 0; intermission = 0; doorHealth.clear(); brokenDoors.clear(); sync();
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new me.cryo.zombieroolclassic.api.ClassicEvents.MatchEnded(level,wave));
     }
     public void killed(LivingEntity entity) { enemies.remove(entity.getUUID()); }
@@ -142,7 +150,7 @@ public final class Match {
             keepTicking(level, BlockPos.containing(step));
             mob.getNavigation().moveTo(step.x, step.y, step.z, 1.0);
         }
-        get(level).attackDoor(mob);
+        Defense.attack(mob);
     }
     private void attackDoor(Mob mob) {
         if (!active || mob.getTarget() == null) return;

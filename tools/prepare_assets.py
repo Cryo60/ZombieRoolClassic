@@ -43,7 +43,33 @@ def main():
     parser.add_argument("--zombierool", type=Path)
     parser.add_argument("--minecraft", type=Path)
     parser.add_argument("--sounds",type=Path)
+    parser.add_argument("--classic",type=Path,default=Path.home()/"Desktop/Classic")
     args = parser.parse_args()
+    if (args.classic/"ammo/font/bar.json").exists():
+        write(ROOT/"src/main/resources/assets/ammo/font/bar.json",json.loads((args.classic/"ammo/font/bar.json").read_text()))
+        for source in (args.classic/"ammo/textures/font").glob("*.png"):
+            target=ROOT/"src/main/resources/assets/ammo/textures/font"/source.name;target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(source,target)
+    barricade_source=args.classic/"Barricaded door"
+    if barricade_source.exists():
+        for source in barricade_source.glob("*.png"):
+            target=ASSETS/"textures/block"/source.name;target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(source,target)
+    variants={}
+    for stage in range(6):
+        for half in ("lower","upper"):
+            name=f"barricaded_door_{stage}_{half}"
+            texture=f"zombierool_classic:block/barricade{stage}" if stage else "minecraft:block/oak_planks"
+            elements=[]
+            if stage:
+                # Each source PNG shows the entire two-block barricade; map its respective half.
+                uv=[0,0 if half=="upper" else 8,16,8 if half=="upper" else 16]
+                elements=[{"from":[0,0,7],"to":[16,16,9],"faces":{face:{"texture":"#all","uv":uv} for face in ("north","south","east","west","up","down")}}]
+            write(ASSETS/f"models/block/{name}.json",{"textures":{"all":texture,"particle":"minecraft:block/oak_planks"},"elements":elements,"render_type":"minecraft:cutout"})
+            for facing,angle in {"north":0,"east":90,"south":180,"west":270}.items():
+                variants[f"facing={facing},half={half},stage={stage}"]={"model":f"zombierool_classic:block/{name}","y":angle}
+    write(ASSETS/"blockstates/barricaded_door.json",{"variants":variants})
+    item("barricaded_door","zombierool_classic:block/lower_door")
+    write(ASSETS/"blockstates/broken_door.json",{"variants":{"":{"model":"zombierool_classic:block/broken_door"}}})
+    write(ASSETS/"models/block/broken_door.json",{"textures":{"particle":"minecraft:block/oak_planks"},"elements":[]})
     guns = ["pistol", "assault_rifle", "heavy_rifle", "light_rifle", "sniper_rifle", "rocket_launcher", "grenade"]
     for name in guns:
         item(name)
@@ -71,7 +97,7 @@ def main():
         item(f"pack_{i}","minecraft:item/iron_horse_armor")
     for name, texture in {"player_spawner": "gold_block", "zombie_spawner": "mossy_cobblestone", "spider_spawner": "black_wool",
                           "restrict": "red_stained_glass", "buyable_obstacle": "bricks", "buyable_weapon": "target_top"}.items():
-        model(name, "minecraft:block/cube_all", {"all": f"minecraft:block/{texture}"})
+        model(name, "minecraft:block/cube_all", {"all": f"zombierool_classic:block/{name}" if name in ("player_spawner","zombie_spawner","spider_spawner","restrict") else f"minecraft:block/{texture}"})
         write(ASSETS / f"blockstates/{name}.json", {"variants": {"": {"model": f"zombierool_classic:block/{name}"}}})
         block_item(name)
     for i in range(32):
@@ -162,7 +188,9 @@ def main():
     fr = dict(en)
     fr.update({"key.zombierool_classic.reload": "Recharger", "key.zombierool_classic.menu": "Menu Classic", "item.zombierool_classic.texture_kit": "Kit de textures"})
     write(ASSETS / "lang/fr_fr.json", fr)
-    listing=[f"zombierool_classic:{g}" for g in guns]+[f"zombierool_classic:{b}" for b in ("texture_kit","player_spawner","zombie_spawner","spider_spawner","restrict","buyable_weapon","buyable_obstacle")]
+    for locale in ("fr_fr","en_us"):
+        path=ASSETS/f"lang/{locale}.json";values=json.loads(path.read_text(encoding="utf-8"));values.update({"key.zombierool_classic.interact":"Interagir / réparer","key.zombierool_classic.grenade":"Lancer une grenade","block.zombierool_classic.barricaded_door":"Barricaded Door"});write(path,values)
+    listing=[f"zombierool_classic:{g}" for g in guns]+[f"zombierool_classic:{b}" for b in ("texture_kit","player_spawner","zombie_spawner","spider_spawner","restrict","buyable_weapon","buyable_obstacle","barricaded_door")]
     listing += [f"zombierool_classic:texture_{i}{suffix}" for i in range(32) for suffix in ("","_stairs","_slab","_fence","_wall","_pane","_door","_head","_bucket","_item")]
     write(ASSETS/"creative_tab_listing.json",[{"id":"zombierool_classic:classic","name":{"text":"ZombieRool Classic"},"icon":"legacy:icon/tools","listing":listing}])
     def named(tag,name,data):
@@ -172,8 +200,8 @@ def main():
     template.parent.mkdir(parents=True,exist_ok=True)
     template.write_bytes(gzip.compress(empty,mtime=0))
     if args.zombierool:
-        source = args.zombierool / "resources/assets/zombierool/textures/block"
-        target = ASSETS / "presets/zombierool/textures"
+        source = args.zombierool / "resources/assets/zombierool/textures/block/deco"
+        target = ASSETS / "presets/zombierool"
         target.mkdir(parents=True, exist_ok=True)
         names = []
         for png in sorted(source.glob("*.png")):

@@ -29,11 +29,19 @@ public class LegacyMenus extends PanelVListScreen {
     static void command(String command){var p=Minecraft.getInstance().player;if(p!=null)p.connection.sendCommand(command);}
     @Override public boolean isPauseScreen(){return false;}
 
+    public static final class Spawner extends PanelBackgroundScreen {
+        private final String settings;
+        public Spawner(Screen parent,String settings){super(parent,s->Panel.centered(s,()->300,()->190),Component.literal("Canaux du spawner"));this.settings=settings;}
+        @Override protected void init(){super.init();String[] parts=settings.split(":",-1);int x=panel.x+12,y=panel.y+30,w=panel.width-24;var start=new EditBox(font,x,y,w,20,Component.literal("Canaux de départ"));start.setValue(parts.length>1?parts[1]:"0");start.setMaxLength(128);addRenderableWidget(start);var stop=new EditBox(font,x,y+48,w,20,Component.literal("Canaux d'arrêt"));stop.setValue(parts.length>2?parts[2]:"0");stop.setMaxLength(128);addRenderableWidget(stop);addRenderableWidget(Button.builder(Component.literal("Enregistrer"),b->{command("zrc spawner \""+start.getValue()+"\" \""+stop.getValue()+"\"");onClose();}).bounds(x,y+87,w,20).build());}
+        @Override public void render(GuiGraphics g,int mx,int my,float t){super.render(g,mx,my,t);g.drawString(font,"Départ (0 = actif dès le début)",panel.x+12,panel.y+16,0xFFFFFF);g.drawString(font,"Arrêt (0 = aucun)",panel.x+12,panel.y+62,0xFFFFFF);}
+        @Override public boolean isPauseScreen(){return false;}
+    }
+
     @OnlyIn(Dist.CLIENT)
     public static final class Shop extends PanelBackgroundScreen {
         private int price;
         private final String initialPos;
-        private EditBox from,to;
+        private EditBox from,to,channels;
         public Shop(Screen parent,String settings){super(parent,s->Panel.centered(s,()->300,()->Math.min(260,s.height-16)),Component.literal("Achat Classic"));String[] parts=settings.split(":");price=Integer.parseInt(parts[1]);initialPos=parts[2]+" "+parts[3]+" "+parts[4];}
         private void button(String title,int x,int y,int w,Runnable action){addRenderableWidget(Button.builder(Component.literal(title),b->action.run()).bounds(x,y,w,20).build());}
         private void price(int delta){price=Math.max(0,Math.min(100000,price+delta));command("zrc shop price "+price);rebuildWidgets();}
@@ -44,6 +52,8 @@ public class LegacyMenus extends PanelVListScreen {
             from=new EditBox(font,x,y+65,w,18,Component.literal("Début de l'obstacle : x y z"));from.setMaxLength(80);from.setValue(oldFrom);addRenderableWidget(from);
             to=new EditBox(font,x,y+90,w,18,Component.literal("Fin de l'obstacle : x y z"));to.setMaxLength(80);to.setValue(oldTo);addRenderableWidget(to);
             button("Définir la zone de l'obstacle",x,y+115,w,()->command("zrc shop region "+from.getValue()+" "+to.getValue()));
+            channels=new EditBox(font,x,y+140,w/2-4,18,Component.literal("Canaux à déverrouiller"));channels.setHint(Component.literal("Canaux : 1,2,3"));channels.setMaxLength(128);addRenderableWidget(channels);
+            button("Canaux",x+w/2,y+140,w/2,()->command("zrc shop channels \""+channels.getValue()+"\""));
             button("Retour",x,panel.y+panel.height-32,w,this::onClose);
         }
         @Override public void render(GuiGraphics g,int mx,int my,float partial){super.render(g,mx,my,partial);g.drawCenteredString(font,"Prix : "+price+" chairs putréfiées",panel.x+panel.width/2,panel.y+13,0xFFFFFF);}

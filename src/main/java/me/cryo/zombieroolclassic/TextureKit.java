@@ -28,7 +28,7 @@ public final class TextureKit {
         try {
             Packs.exportPresets();
             Path presets=FMLPaths.CONFIGDIR.get().resolve(Content.ID).resolve("presets");
-            try(var walk=Files.walk(presets)) { walk.filter(Files::isRegularFile).filter(p->p.toString().endsWith(".png")&&!Files.isSymbolicLink(p)).limit(1024).forEach(p->names.add(presets.relativize(p).toString().replace('\\','/'))); }
+            try(var input=TextureKit.class.getResourceAsStream("/assets/"+Content.ID+"/presets/zombierool/index.json")){if(input!=null)for(var entry:com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(input,java.nio.charset.StandardCharsets.UTF_8)).getAsJsonArray())names.add("zombierool/"+entry.getAsString());}
             Path world=ClassicMap.folder(level).resolve("texture_kit/catalog"); Files.createDirectories(world);
             try(var walk=Files.walk(world)) { walk.filter(Files::isRegularFile).filter(p->p.toString().endsWith(".png")&&!Files.isSymbolicLink(p)).limit(1024).forEach(p->names.add("world/"+world.relativize(p).toString().replace('\\','/'))); }
         } catch(IOException e) { com.mojang.logging.LogUtils.getLogger().warn("Catalogue texture kit",e); }
@@ -84,7 +84,7 @@ public final class TextureKit {
         int count=now==clock?data.getInt("ClassicEditCount")+1:1;if(count>16)return;data.putLong("ClassicEditClock",now);data.putInt("ClassicEditCount",count);
         var level=player.serverLevel();checkSlot(p.slot());var map=ClassicMap.get(level);
         switch(p.action()) {
-            case "open" -> { Network.assets(player);Network.menu(player,"kit"); }
+            case "open" -> { Network.kitMetadata(player);Network.menu(player,"kit"); }
             case "apply" -> apply(level,p.slot(),p.value());
             case "upload" -> upload(level,p.slot(),p.value(),p.png());
             case "give" -> give(player,p.slot(),p.value());

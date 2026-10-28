@@ -47,8 +47,12 @@ public final class ClassicGameTests {
         float health=zombie.getHealth(); zombie.hurt(level.damageSources().inFire(),1);
         helper.assertTrue(zombie.getHealth()<health,"Fire damage remains enabled");
         var restrict=Content.RESTRICT.get().defaultBlockState(); var origin=helper.absolutePos(new BlockPos(1,1,1));
-        helper.assertTrue(restrict.getCollisionShape(level,origin,CollisionContext.of(player)).isEmpty(),"Players pass Restrict");
+        player.setGameMode(net.minecraft.world.level.GameType.ADVENTURE);
+        helper.assertTrue(!restrict.getCollisionShape(level,origin,CollisionContext.of(player)).isEmpty(),"Restrict blocks survival players as an invisible wall");
+        helper.assertTrue(restrict.getShape(level,origin,CollisionContext.of(player)).isEmpty(),"Restrict has no survival selection hitbox");
         helper.assertTrue(!restrict.getCollisionShape(level,origin,CollisionContext.of(zombie)).isEmpty(),"Enemies cannot pass Restrict");
+        for(var block:List.of(Content.PLAYER_SPAWNER.get(),Content.ZOMBIE_SPAWNER.get(),Content.SPIDER_SPAWNER.get())){var state=block.defaultBlockState();helper.assertTrue(state.getCollisionShape(level,origin,CollisionContext.of(zombie)).isEmpty(),"Spawner never blocks entities");helper.assertTrue(state.getShape(level,origin,CollisionContext.of(player)).isEmpty(),"Spawner has no survival selection hitbox");helper.assertTrue(state.getBlockPathType(level,origin,zombie)==net.minecraft.world.level.pathfinder.BlockPathTypes.OPEN,"Spawner does not obstruct navigation");}
+        player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);helper.assertTrue(!restrict.getShape(level,origin,CollisionContext.of(player)).isEmpty(),"Mapper can select Restrict");helper.assertTrue(restrict.getCollisionShape(level,origin,CollisionContext.of(player)).isEmpty(),"Creative mapper crosses Restrict");
         var near=FakePlayerFactory.get(level,new com.mojang.authlib.GameProfile(UUID.randomUUID(),"ClassicNear"));
         var far=FakePlayerFactory.get(level,new com.mojang.authlib.GameProfile(UUID.randomUUID(),"ClassicFar"));
         near.setGameMode(net.minecraft.world.level.GameType.ADVENTURE);far.setGameMode(net.minecraft.world.level.GameType.ADVENTURE);
@@ -96,6 +100,27 @@ public final class ClassicGameTests {
         helper.assertTrue(!level.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT),"Immutable daylight rule");
         helper.assertTrue(level.getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY),"Keep inventory engine rule");
         var attack=new net.minecraftforge.event.entity.living.LivingAttackEvent(player,level.damageSources().playerAttack(near),2);MinecraftForge.EVENT_BUS.post(attack);helper.assertTrue(attack.isCanceled(),"PvP damage canceled");
+        var match=Match.get(level);match.active=true;match.participants.add(player.getUUID());Loadout.reset(player);
+        Loadout.credit(player,20);helper.assertTrue(Payment.pay(player,12)&&Loadout.wallet(player)==8,"Currency charged without inventory items");
+        helper.assertTrue(Loadout.grenades(player)==4,"Start with four grenades");for(int i=0;i<4;i++)helper.assertTrue(Loadout.grenade(player),"Consume grenade");helper.assertTrue(!Loadout.grenade(player),"No fifth grenade");Loadout.wave(player);helper.assertTrue(Loadout.grenades(player)==1,"One grenade restored per wave");
+        var gun=GunItem.stack("pistol");var spec=GunItem.spec(level,gun);helper.assertTrue(GunItem.reserve(gun,spec)==spec.magazine()*6,"Virtual reserve equals six magazines");gun.getOrCreateTag().putInt("ClassicReserve",0);gun.getTag().putInt("ClassicAmmo",0);GunItem.refill(player,gun);helper.assertTrue(GunItem.ammo(gun,spec)==spec.magazine()&&GunItem.reserve(gun,spec)==spec.magazine()*6,"Wall refill replenishes all ammo");
+        player.setGameMode(net.minecraft.world.level.GameType.ADVENTURE);player.getInventory().setItem(0,gun);player.getInventory().selected=0;gun.getOrCreateTag().putInt("ClassicAmmo",0);GunItem.reload(player);helper.assertTrue(gun.getTag().contains("ClassicReload"),"Reload needs no nugget items");gun.getTag().putLong("ClassicReload",level.getGameTime());((GunItem)gun.getItem()).inventoryTick(gun,level,player,0,true);helper.assertTrue(GunItem.ammo(gun,spec)==spec.magazine()&&GunItem.reserve(gun,spec)==spec.magazine()*5,"Reload transfers one magazine from virtual reserve");
+        Channels.configure(level,solid,"7","9");helper.assertTrue(!Channels.active(level,solid),"Spawner locked initially");match.unlockedChannels.add(7);helper.assertTrue(Channels.active(level,solid),"Obstacle channel unlocks spawner");match.unlockedChannels.add(9);helper.assertTrue(!Channels.active(level,solid),"Stop channel disables spawner");match.unlockedChannels.clear();
+        var gate=origin.offset(0,0,2);var barricade=Content.BARRICADE.get().defaultBlockState().setValue(net.minecraft.world.level.block.DoorBlock.HALF,net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER).setValue(Defense.STAGE,0);
+        level.setBlock(gate,barricade,2|16|32);level.setBlock(gate.above(),barricade.setValue(net.minecraft.world.level.block.DoorBlock.HALF,net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER),2|16|32);
+        player.setGameMode(net.minecraft.world.level.GameType.ADVENTURE);
+        helper.assertTrue(barricade.getCollisionShape(level,gate,CollisionContext.of(zombie)).isEmpty(),"Enemy passes breached barricade");helper.assertTrue(!barricade.getCollisionShape(level,gate,CollisionContext.of(player)).isEmpty(),"Player blocked by breached barricade like ZR");
+        Defense.repair(player,gate.above());helper.assertTrue(level.getBlockState(gate).getValue(Defense.STAGE)==1&&level.getBlockState(gate.above()).getValue(Defense.STAGE)==1,"Repair adds one stage to both halves");
+        var broken=Content.BROKEN_DOOR.get().defaultBlockState();helper.assertTrue(broken.getCollisionShape(level,gate,CollisionContext.of(zombie)).isEmpty()&&!broken.getCollisionShape(level,gate,CollisionContext.of(player)).isEmpty(),"Broken vanilla door passes enemies but blocks players");
+        helper.assertTrue(WaveManager.health(15)>WaveManager.health(5)&&WaveManager.speed(15,false)>WaveManager.speed(5,false),"Health and speed scale with wave");
+        helper.assertTrue(ClassicExplosive.grenadeDamage(16,100,0,3)==41,"Grenade uses flat plus 25 percent max health");
+        helper.assertTrue(ClassicExplosive.grenadeDamage(16,100,2,3)<41,"Grenade damage decreases with distance");
+        BlockPos route=origin.offset(12,0,0);
+        for(int x=0;x<7;x++)for(int z=-1;z<=1;z++){level.setBlock(route.offset(x,-1,z),Blocks.STONE.defaultBlockState(),2|16|32);for(int y=0;y<3;y++)level.setBlock(route.offset(x,y,z),z==0?Blocks.AIR.defaultBlockState():Content.RESTRICT.get().defaultBlockState(),2|16|32);}
+        var doorway=route.offset(3,0,0);var closed=Blocks.OAK_DOOR.defaultBlockState().setValue(net.minecraft.world.level.block.DoorBlock.HALF,net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER);
+        level.setBlock(doorway,closed,2|16|32);level.setBlock(doorway.above(),closed.setValue(net.minecraft.world.level.block.DoorBlock.HALF,net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER),2|16|32);
+        zombie.moveTo(route.getX()+.5,route.getY(),route.getZ()+.5,0,0);zombie.setOnGround(true);var path=zombie.getNavigation().createPath(route.offset(6,0,0),0);helper.assertTrue(path!=null&&path.canReach(),"Closed vanilla door remains in enemy navigation routes");
+        match.active=false;match.participants.clear();
         helper.succeed();
     }
 }

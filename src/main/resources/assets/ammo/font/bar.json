@@ -1,0 +1,42 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "ammo:font/bullets.png",
+      "ascent": 14,
+      "height": 17,
+      "chars": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "ammo:font/grenades.png",
+      "ascent": 12,
+      "height": 15,
+      "chars": [
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "type": "space",
+      "advances": {
+        "": 10
+      }
+    }
+  ]
+}

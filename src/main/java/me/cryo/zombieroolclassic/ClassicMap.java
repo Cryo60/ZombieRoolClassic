@@ -11,6 +11,8 @@ import java.util.*;
 public final class ClassicMap extends SavedData {
     public final Map<String, Set<BlockPos>> markers = new HashMap<>();
     public final Map<BlockPos, CompoundTag> restore = new LinkedHashMap<>();
+    public final Map<BlockPos,CompoundTag> spawnerChannels=new LinkedHashMap<>();
+    public final Set<BlockPos> mysteryLocations=new LinkedHashSet<>();
     public float fogNear = 8, fogFar = 64;
     public boolean fogEnabled;
     public int boxPrice = 10, punchPrice = 50;
@@ -30,6 +32,8 @@ public final class ClassicMap extends SavedData {
     }
     public static ClassicMap load(CompoundTag tag) {
         var data = new ClassicMap();
+        for(var entry:tag.getList("channels",Tag.TAG_COMPOUND)){var row=(CompoundTag)entry;data.spawnerChannels.put(BlockPos.of(row.getLong("pos")),row.getCompound("data"));}
+        for(var entry:tag.getList("boxes",Tag.TAG_LONG))data.mysteryLocations.add(BlockPos.of(((LongTag)entry).getAsLong()));
         for (String kind : List.of("player", "zombie", "spider")) {
             for (Tag entry : tag.getList(kind, Tag.TAG_LONG)) data.positions(kind).add(BlockPos.of(((LongTag)entry).getAsLong()));
         }
@@ -44,6 +48,8 @@ public final class ClassicMap extends SavedData {
         return data;
     }
     @Override public CompoundTag save(CompoundTag tag) {
+        var channels=new ListTag();spawnerChannels.forEach((pos,data)->{var row=new CompoundTag();row.putLong("pos",pos.asLong());row.put("data",data);channels.add(row);});tag.put("channels",channels);
+        var boxes=new ListTag();mysteryLocations.forEach(pos->boxes.add(LongTag.valueOf(pos.asLong())));tag.put("boxes",boxes);
         markers.forEach((kind, positions) -> { var list = new ListTag(); positions.forEach(p -> list.add(LongTag.valueOf(p.asLong()))); tag.put(kind, list); });
         var list = new ListTag(); restore.forEach((pos, block) -> { var entry = new CompoundTag(); entry.putLong("pos", pos.asLong()); entry.put("block", block.copy()); list.add(entry); }); tag.put("restore", list);
         tag.putFloat("fogNear", fogNear); tag.putFloat("fogFar", fogFar); tag.putBoolean("fogEnabled", fogEnabled);

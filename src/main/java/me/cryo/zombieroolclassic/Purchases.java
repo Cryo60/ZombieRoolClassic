@@ -36,6 +36,7 @@ public final class Purchases {
     }
     public static void punch(ServerPlayer p, BlockPos pos) {
         if (!Match.get(p.serverLevel()).active || p.isSpectator()) return;
+        if(!p.serverLevel().hasNeighborSignal(pos)){Match.tell(p,"Pack-a-Punch : courant redstone requis.");return;}
         var stack = p.getMainHandItem();
         if (!punchable(stack)) { Match.tell(p, "Tiens une arme pour l'améliorer."); return; }
         if (stack.getOrCreateTag().getBoolean("ClassicPunched")) { Match.tell(p, "Cette arme est déjà améliorée."); return; }

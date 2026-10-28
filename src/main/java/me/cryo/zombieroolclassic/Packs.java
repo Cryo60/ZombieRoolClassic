@@ -73,13 +73,13 @@ public final class Packs {
         reload(level);
     }
     public static void exportPresets() throws IOException {
-        Path base = FMLPaths.CONFIGDIR.get().resolve(Content.ID).resolve("presets/zombierool/textures"); Files.createDirectories(base);
+        Path base = FMLPaths.CONFIGDIR.get().resolve(Content.ID).resolve("presets/zombierool"); Files.createDirectories(base);
         try (var index = Packs.class.getResourceAsStream("/assets/" + Content.ID + "/presets/zombierool/index.json")) {
             if (index == null) return;
             for (var entry : JsonParser.parseReader(new InputStreamReader(index, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonArray()) {
                 String name = entry.getAsString(); if (!name.matches("[a-zA-Z0-9_-]+\\.png")) continue;
                 Path output = base.resolve(name); if (Files.exists(output)) continue;
-                try (var input = Packs.class.getResourceAsStream("/assets/" + Content.ID + "/presets/zombierool/textures/" + name)) {
+                try (var input = Packs.class.getResourceAsStream("/assets/" + Content.ID + "/presets/zombierool/" + name)) {
                     if (input != null) Files.copy(input, output);
                 }
             }

@@ -62,6 +62,7 @@ dependencies {
     }
 }
 tasks.named('processResources', ProcessResources).configure {
+    exclude 'assets/zombierool_classic/presets/zombierool/textures/**'
     inputs.property 'mod_version', mod_version
     filesMatching('META-INF/mods.toml') { expand mod_version: mod_version }
 }
@@ -75,4 +76,4 @@ mixin {
     add sourceSets.main, 'classic.refmap.json'
     config 'classic.mixins.json'
 }
-tasks.withType(Jar).configureEach { manifest.attributes('MixinConfigs': 'classic.mixins.json') }
+tasks.withType(Jar).configureEach { manifest.attributes('MixinConfigs': 'classic.mixins.json');exclude 'assets/zombierool_classic/presets/zombierool/textures/**' }

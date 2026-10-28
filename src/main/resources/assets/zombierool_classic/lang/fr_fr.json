@@ -335,5 +335,8 @@
   "block.zombierool_classic.spider_spawner": "Spider Spawner",
   "block.zombierool_classic.restrict": "Restrict",
   "block.zombierool_classic.buyable_weapon": "Buyable Weapon",
-  "block.zombierool_classic.buyable_obstacle": "Buyable Obstacle"
+  "block.zombierool_classic.buyable_obstacle": "Buyable Obstacle",
+  "key.zombierool_classic.interact": "Interagir / réparer",
+  "key.zombierool_classic.grenade": "Lancer une grenade",
+  "block.zombierool_classic.barricaded_door": "Barricaded Door"
 }

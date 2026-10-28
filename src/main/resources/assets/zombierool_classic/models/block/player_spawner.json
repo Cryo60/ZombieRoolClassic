@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/cube_all",
   "textures": {
-    "all": "minecraft:block/gold_block"
+    "all": "zombierool_classic:block/player_spawner"
   }
 }

@@ -1,0 +1,8 @@
+{
+  "textures": {
+    "all": "minecraft:block/oak_planks",
+    "particle": "minecraft:block/oak_planks"
+  },
+  "elements": [],
+  "render_type": "minecraft:cutout"
+}

@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/cube_all",
   "textures": {
-    "all": "minecraft:block/black_wool"
+    "all": "zombierool_classic:block/spider_spawner"
   }
 }

@@ -32,7 +32,7 @@ public final class GunItem extends Item {
         var spec = spec(level, stack); stack.setHoverName(Component.literal(spec.name()+(stack.getOrCreateTag().getBoolean("ClassicPunched")?" [Pack-a-Punch]":"")));
         if (spec.model() > 0) stack.getOrCreateTag().putInt("CustomModelData", spec.model());
     }
-    private static int ammo(ItemStack stack, GunSpec spec) { return Math.max(0, Math.min(spec.magazine(), stack.getOrCreateTag().contains("ClassicAmmo") ? stack.getTag().getInt("ClassicAmmo") : spec.magazine())); }
+    public static int ammo(ItemStack stack, GunSpec spec) { return Math.max(0, Math.min(spec.magazine(), stack.getOrCreateTag().contains("ClassicAmmo") ? stack.getTag().getInt("ClassicAmmo") : spec.magazine())); }
     @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         return InteractionResultHolder.pass(player.getItemInHand(hand));
     }
@@ -45,8 +45,8 @@ public final class GunItem extends Item {
         var stack = p.getMainHandItem(); if (!(stack.getItem() instanceof GunItem)) return;
         var spec = spec(p.level(), stack);
         if (ammo(stack, spec) >= spec.magazine() || stack.getOrCreateTag().contains("ClassicReload")) return;
-        Item ammunition = spec.action().equals("rocket") ? Items.GUNPOWDER : Items.IRON_NUGGET;
-        if (!p.isCreative() && Payment.count(p, ammunition) == 0) { Match.tell(p, "Munitions : " + (ammunition == Items.GUNPOWDER ? "poudre à canon" : "pépites de fer")); return; }
+        int available=reserve(stack,spec);
+        if (!p.isCreative() && available == 0) { Match.tell(p,"Réserve vide : rachète des munitions au mur."); return; }
         stack.getOrCreateTag().putLong("ClassicReload", p.level().getGameTime() + spec.reloadTicks());
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.PLAYERS, .5f, 1.5f);
     }
@@ -54,9 +54,9 @@ public final class GunItem extends Item {
         if (!(owner instanceof ServerPlayer p)) return;
         prepare(p.serverLevel(), stack);
         if (stack.getOrCreateTag().contains("ClassicReload") && level.getGameTime() >= stack.getTag().getLong("ClassicReload")) {
-            var spec = spec(level, stack); Item item = spec.action().equals("rocket") ? Items.GUNPOWDER : Items.IRON_NUGGET;
-            int needed = spec.magazine() - ammo(stack, spec), n = p.isCreative() ? needed : Math.min(needed, Payment.count(p, item));
-            if (n > 0) { if (!p.isCreative()) Payment.remove(p, item, n); stack.getOrCreateTag().putInt("ClassicAmmo", ammo(stack, spec) + n); }
+            var spec = spec(level, stack);
+            int needed = spec.magazine() - ammo(stack, spec), n = p.isCreative() ? needed : Math.min(needed, reserve(stack,spec));
+            if (n > 0) { if (!p.isCreative()) stack.getOrCreateTag().putInt("ClassicReserve",reserve(stack,spec)-n); stack.getOrCreateTag().putInt("ClassicAmmo", ammo(stack, spec) + n); }
             stack.getOrCreateTag().remove("ClassicReload");
         }
     }
@@ -83,6 +83,7 @@ public final class GunItem extends Item {
             Vec3 flash = from.add(look.scale(.7));
             level.sendParticles(ParticleTypes.SMOKE, flash.x, flash.y, flash.z, 2, .03, .03, .03, .01);
         }
+        if(ammo(stack,spec)==0&&!p.isCreative())reload(p);
         level.playSound(null, p.blockPosition(), stack.getOrCreateTag().getBoolean("ClassicPunched")?Content.UPGRADED_SHOT.get():spec.action().equals("rocket") ? SoundEvents.FIREWORK_ROCKET_LAUNCH : SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, .6f, spec.id().equals("sniper_rifle") ? .7f : 1.5f);
         LuaScripts.fire(level, "on_shot", Match.get(level).wave, p.getGameProfile().getName());
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new me.cryo.zombieroolclassic.api.ClassicEvents.Shot(p,spec.id()));
@@ -92,7 +93,9 @@ public final class GunItem extends Item {
         if (level == null) return;
         var spec = spec(level, stack);
         lines.add(Component.literal(ammo(stack, spec) + " / " + spec.magazine() + " • R : recharger"));
-        lines.add(Component.literal(spec.action().equals("rocket") ? "Munitions : poudre à canon" : "Munitions : pépites de fer"));
+        lines.add(Component.literal("Réserve : "+reserve(stack,spec)));
     }
+    public static int reserve(ItemStack stack,GunSpec spec){return Math.max(0,Math.min(spec.magazine()*6,stack.getOrCreateTag().contains("ClassicReserve")?stack.getTag().getInt("ClassicReserve"):spec.magazine()*6));}
+    public static void refill(ServerPlayer p,ItemStack stack){if(!(stack.getItem() instanceof GunItem))return;var spec=spec(p.level(),stack);stack.getOrCreateTag().putInt("ClassicAmmo",spec.magazine());stack.getOrCreateTag().putInt("ClassicReserve",spec.magazine()*6);stack.getTag().remove("ClassicReload");}
     @Override public boolean isFoil(ItemStack stack) { return stack.hasTag() && stack.getTag().getBoolean("ClassicPunched"); }
 }

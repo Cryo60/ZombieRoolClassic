@@ -5,17 +5,19 @@ Mod autonome Minecraft **1.20.1 / Forge 47.4.10 / Java 17**. Legacy4J **1.8.6 LT
 ## Jouer et créer
 
 - **K** : menu Classic, avec les panneaux et la navigation natifs de Legacy4J.
-- **R** : recharger. Les balles consomment des pépites de fer ; les roquettes de la poudre à canon.
+- **R** : recharger ; rechargement automatique à zéro. Réserve virtuelle = chargeur de base × 6.
+- **F** : acheter, récupérer l'arme tirée par la Mystery Box, améliorer ou réparer (maintenir).
+- **G** : grenade. Quatre au départ, maximum quatre ; une récupérée à chaque manche.
 - **Clic gauche** : tirer ; maintien pour les armes automatiques. Le clic droit reste disponible pour les achats et les interactions.
 - En créatif, placer un **Player Spawner** et un **Zombie Spawner** ou **Spider Spawner**, puis démarrer depuis le menu ou `/zrc start`.
 - Les joueurs éliminés perdent leur équipement de partie et reviennent à la manche suivante. Si toute l'équipe est éliminée, la partie se termine.
 - Le journal remet la map et les inventaires de création à leur état d'avant partie **sans déconnexion**.
 
-Les zombies utilisent les déplacements et attaques Minecraft et ciblent le joueur valide le plus proche sans limite de distance. Ils ne brûlent pas au soleil, mais restent vulnérables au feu. Les spiders sont de petits crawlers bondissants sans gaz. **Restrict** bloque les mobs et laisse passer les joueurs et projectiles ; aucun bloc Path n'est nécessaire.
+Les zombies utilisent les déplacements et attaques Minecraft et ciblent le joueur valide le plus proche sans limite de distance. Ils ne brûlent pas au soleil, mais restent vulnérables au feu. Les spiders sont de petits crawlers bondissants sans gaz. **Restrict** est un mur invisible en survie, visible à 40 % en créatif ; les marqueurs de spawners n'ont aucune collision. Aucun bloc Path n'est nécessaire.
 
 ## Achats
 
-Un ennemi laisse une chair putréfiée. Double coffre = **Mystery Box**, table d'enchantement = **Pack-a-Punch**, porte fermée = défense à six impacts. S'accroupir et utiliser une porte endommagée la répare. Les portes détruites reviennent à la manche suivante.
+Un kill crédite automatiquement une chair putréfiée au joueur qui l'a fait. Aucun XP ne tombe. Deux slots d'armes sont autorisés en partie ; le pistol est redonné au début de chaque manche. Les portes vanilla détruites deviennent des passages invisibles bloquant les joueurs et se réparent en trois secondes avec F. Les Barricaded Doors reprennent les stages 5 à 0 de ZR et se réparent planche par planche.
 
 Prix par défaut : **10 chairs** pour la Mystery Box et **50** pour le Pack-a-Punch. **Un seul lingot de fer, une patate ou une carotte** peut payer n'importe quel achat ; l'item est consommé. Le troc tenu en main est prioritaire.
 
@@ -27,7 +29,7 @@ Le **Texture Kit** offre 32 slots, des dossiers, les presets des décors ZombieR
 
 Les sprites du Bureau sont intégrés localement pour Pistol, Assault Rifle, Heavy Rifle, Light Rifle, Sniper Rifle, Rocket Launcher et Grenade. Les sons de tir Minecraft sont provisoires. Les PNG des packs de guns doivent mesurer **exactement 16×16** ; cette limite ne concerne pas le texture kit.
 
-L'onglet créatif est enregistré dans Forge et dans le catalogue natif Legacy4J. La musique vanilla est remplacée par `zombie_soundtrack` en boucle. Les sons fournis pour les achats, le début de partie, les explosions et les tirs améliorés sont intégrés.
+L'onglet créatif est enregistré dans Forge et dans le catalogue natif Legacy4J. La musique vanilla est remplacée par `zombie_soundtrack` en boucle dans le monde, jamais dans le menu. Les sons fournis pour les achats, le début de partie, les explosions et les tirs améliorés sont intégrés.
 
 [Guide de création](docs/CREATOR.md) · [API Java, Lua et guns](docs/API.md) · [Exemples](examples/)
 

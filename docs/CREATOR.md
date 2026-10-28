@@ -5,7 +5,7 @@
 1. Ouvrir un monde créatif et l'onglet ZombieRool Classic.
 2. Poser les Player Spawners avec un espace libre au-dessus et un sol praticable.
 3. Poser les spawners de zombies et de spiders. Une case libre au-dessus de chaque marqueur est nécessaire.
-4. Construire les couloirs et placer Restrict pour barrer les passages aux ennemis. Aucun graphe de blocs Path n'est nécessaire.
+4. Construire les couloirs et placer Restrict pour former des murs invisibles. Il bloque les joueurs en survie et les ennemis. Aucun graphe de blocs Path n'est nécessaire.
 5. Placer les doubles coffres, tables d'enchantement et portes vanilla.
 6. Appuyer sur K pour démarrer. Tous les joueurs non spectateurs de la dimension participent ; une arrivée en cours de partie attend la prochaine manche.
 
@@ -43,7 +43,7 @@ Glisser des PNG dans l'écran importe les textures dans le monde, à partir du s
 
 L'éditeur accepte 16, 32 ou 64 pixels de large. Une animation est une bande verticale de frames carrées, jusqu'à 64 frames. Palette, couleur ARGB, dessin et duplication des frames sont disponibles. Glisser une bande PNG dans l'éditeur charge un atlas vertical. Maximum 64 Kio par PNG.
 
-Presets : `config/zombierool_classic/presets/zombierool/textures/`. Catalogue importé : `<monde>/zombierool_classic/texture_kit/catalog/`. Slots actifs : `texture_kit/slot_0.png` à `slot_31.png`.
+Presets : `config/zombierool_classic/presets/zombierool/`. Ils proviennent uniquement de `textures/block/deco/` de ZombieRool. Catalogue importé : `<monde>/zombierool_classic/texture_kit/catalog/`. Slots actifs : `texture_kit/slot_0.png` à `slot_31.png`.
 
 Le serveur valide les permissions, les chemins, les dimensions et la taille des uploads. Les slots actifs sont transmis aux joueurs. Noms, sons et opacités font partie des données du monde.
 
@@ -54,3 +54,29 @@ Le journal démarre avant de donner l'équipement de partie. Il conserve le prem
 Le journal persiste dans les SavedData : après une interruption, il tente la restauration au prochain démarrage. Les inventaires de création des joueurs déconnectés sont rendus à leur reconnexion. Les fichiers de packs et scripts sont des fichiers de création ; leurs modifications externes ne sont pas annulées par le journal de gameplay.
 
 Les règles fixes restent appliquées hors partie. La compatibilité avec les maps de l'autre mod ZombieRool est hors périmètre.
+
+Les trois spawners sont visibles et sélectionnables uniquement en créatif ; ils n'ont aucune collision et ne gênent pas la navigation des entités. Restrict est visible à 40 % en créatif, invisible et non sélectionnable en survie, tout en conservant sa collision de mur. Les créatifs et spectateurs peuvent le traverser.
+
+## Canaux et défenses
+
+Clic droit créatif sur un spawner pour ses canaux, ou viser le marqueur et utiliser :
+
+```text
+/zrc spawner "0" "0"
+/zrc spawner "1,2" "3"
+/zrc shop channels "1,2"
+```
+
+Le canal de départ 0 est actif dès le début ; les canaux positifs attendent leur déverrouillage par achat. Un canal d'arrêt positif désactive le spawner une fois déverrouillé. Les achats d'obstacles déverrouillent leurs canaux. Tout est remis à zéro entre les parties.
+
+La Barricaded Door utilise deux moitiés, stages 5 à 0 synchronisés et lien entre deux barricades alignées. Le zombie arrache une planche après 60 ticks au contact. À zéro, les ennemis passent mais les joueurs restent bloqués, comme dans ZR. Maintenir F répare une planche par seconde. Maj + clic droit créatif main vide bascule l'ouverture permanente. Les portes vanilla détruites laissent deux blocs invisibles et se restaurent après 60 ticks de F maintenu. Relâcher, s'éloigner ou changer de cible annule la progression.
+
+## Mystery Box, munitions et grenades
+
+Maj + clic droit créatif sur un double coffre, ou `/zrc box`, ajoute/retire un emplacement de Mystery Box. Un emplacement enregistré est choisi en début de partie. La récompense est décidée avant le roulement de trois secondes, puis réservée dix secondes à l'acheteur ; F la prend. Après expiration, elle disparaît sans remboursement.
+
+Les achats se font avec F ; le Pack-a-Punch nécessite un signal redstone. Posséder déjà l'arme d'un mur transforme l'achat en recharge complète au même prix. Pour une arme améliorée, le supplément vaut le prix Pack-a-Punch de la map. Une nouvelle arme remplace celle sélectionnée si les deux slots sont occupés.
+
+Les munitions des guns sont virtuelles : chargeur de base × 6 en réserve. G lance une grenade ; quatre au départ, quatre maximum, une rendue par manche. Les grenades infligent 16 dégâts + 25 % de vie maximale, atténués avec la distance ; elles blessent le lanceur mais jamais ses coéquipiers.
+
+L'ouverture du texture kit n'envoie que les métadonnées, sans rechargement des ressources. Modifier effectivement une image ou son opacité recharge les ressources pour afficher le résultat.

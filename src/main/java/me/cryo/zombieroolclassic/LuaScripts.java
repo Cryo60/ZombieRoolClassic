@@ -68,6 +68,7 @@ public final class LuaScripts {
                 stack = new ItemStack(item);
             }
             stack.setCount(Math.min(count, stack.getMaxStackSize())); GunItem.prepare(level, stack);
+            if(Loadout.playing(player)){if(!Loadout.absorb(player,stack))Loadout.give(player,stack);return LuaValue.TRUE;}
             return LuaValue.valueOf(Payment.room(player, stack) && player.getInventory().add(stack));
         }});
         return table;

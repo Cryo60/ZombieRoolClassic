@@ -17,6 +17,7 @@ public final class ClassicExplosive extends ThrowableItemProjectile {
     private boolean rocket;
     private int fuse = 45;
     private float damage = 16;
+    public static float grenadeDamage(float flat,float health,double distance,double radius){return (float)((flat+health*.25f)*Math.max(0,1-.7*distance/radius));}
     public ClassicExplosive(EntityType<? extends ClassicExplosive> type, Level level) { super(type, level); }
     public static void launch(ServerPlayer owner, boolean rocket, float damage) {
         var projectile = Content.EXPLOSIVE.get().create(owner.level());
@@ -40,12 +41,15 @@ public final class ClassicExplosive extends ThrowableItemProjectile {
     private void explode() {
         if (isRemoved() || !(level() instanceof ServerLevel level)) return;
         double radius = rocket ? 4 : 3;
-        for (var enemy : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(radius), e -> Content.enemy(e) && e.isAlive())) {
+        for (var enemy : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(radius), e -> (Content.enemy(e)||e==getOwner()) && e.isAlive())) {
             double distance = Math.sqrt(distanceToSqr(enemy)); if (distance > radius) continue;
             Vec3 eye = enemy.getEyePosition();
             var trace = level.clip(new net.minecraft.world.level.ClipContext(position().add(0,.2,0), eye, net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this));
             if (trace.getType() != HitResult.Type.MISS) continue;
-            enemy.invulnerableTime = 0; enemy.hurt(level.damageSources().thrown(this, getOwner()), (float)(damage * (1 - .7 * distance / radius)));
+            float power=rocket?(float)(damage*(1-.7*distance/radius)):grenadeDamage(damage,enemy.getMaxHealth(),distance,radius);
+            // A self-hit must not be classified as PvP by ServerPlayer while pvp=false.
+            var source=enemy==getOwner()?level.damageSources().explosion(this,null):level.damageSources().thrown(this,getOwner());
+            enemy.invulnerableTime = 0; enemy.hurt(source,power);
         }
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, getX(), getY(), getZ(), 1, 0, 0, 0, 0);
         level.playSound(null, blockPosition(), Content.EXPLOSION.get(), SoundSource.PLAYERS, 1, 1);

@@ -39,17 +39,16 @@ public final class Events {
     @SubscribeEvent public static void death(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) Match.get(player.serverLevel()).died(player);
         if (Content.enemy(event.getEntity()) && event.getEntity().level() instanceof ServerLevel level) Match.get(level).killed(event.getEntity());
+        if(Content.enemy(event.getEntity())&&event.getSource().getEntity() instanceof ServerPlayer killer)Loadout.credit(killer,1);
     }
     @SubscribeEvent public static void drops(LivingDropsEvent event) {
         if (Content.enemy(event.getEntity())) {
             event.getDrops().clear();
-            var mob = event.getEntity(); event.getDrops().add(new ItemEntity(mob.level(), mob.getX(), mob.getY(), mob.getZ(), new ItemStack(Items.ROTTEN_FLESH)));
-            if (mob.getRandom().nextInt(3) == 0) event.getDrops().add(new ItemEntity(mob.level(), mob.getX(), mob.getY(), mob.getZ(), new ItemStack(Items.IRON_NUGGET, 2)));
         }
         if (event.getEntity() instanceof Player) event.getDrops().clear();
     }
     @SubscribeEvent public static void pvp(LivingAttackEvent event) {
-        if (event.getEntity() instanceof Player && event.getSource().getEntity() instanceof Player) event.setCanceled(true);
+        if (event.getEntity() instanceof Player && event.getSource().getEntity() instanceof Player owner&&owner!=event.getEntity()) event.setCanceled(true);
     }
     @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer p) { WorldJournal.restorePlayer(p.serverLevel(),p); Match.get(p.serverLevel()).joined(p); Network.assets(p); }
@@ -65,13 +64,16 @@ public final class Events {
         if (event.getEntity() instanceof ServerPlayer p) Network.assets(p);
     }
     @SubscribeEvent public static void interact(PlayerInteractEvent.RightClickBlock event) {
+        if(event.getEntity() instanceof ServerPlayer mapper&&mapper.isCreative()&&mapper.hasPermissions(2)&&mapper.isShiftKeyDown()&&Purchases.doubleChest(mapper,event.getPos())){var map=ClassicMap.get(mapper.serverLevel());var root=MysteryBox.canonical(mapper.serverLevel(),event.getPos());if(!map.mysteryLocations.remove(root))map.mysteryLocations.add(root);map.setDirty();Match.tell(mapper,map.mysteryLocations.contains(root)?"Emplacement Mystery Box ajouté":"Emplacement Mystery Box retiré");event.setCanceled(true);return;}
         if (!(event.getEntity() instanceof ServerPlayer p) || p.isCreative() || event.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND) return;
         var level = p.serverLevel(); var state = level.getBlockState(event.getPos());
-        if (Purchases.doubleChest(p, event.getPos())) { event.setCanceled(true); Purchases.mystery(p, event.getPos()); }
-        else if (state.is(Blocks.ENCHANTING_TABLE)) { event.setCanceled(true); Purchases.punch(p, event.getPos()); }
-        else if (Match.get(level).active && p.isShiftKeyDown() && Match.get(level).repair(p, event.getPos())) event.setCanceled(true);
+        if(Match.get(level).active&&(Purchases.doubleChest(p,event.getPos())||state.is(Blocks.ENCHANTING_TABLE)||state.getBlock() instanceof DoorBlock))event.setCanceled(true);
         WorldJournal.container(level, event.getPos());
     }
+    @SubscribeEvent public static void drop(net.minecraftforge.event.entity.item.ItemTossEvent e){if(e.getPlayer() instanceof ServerPlayer p&&Loadout.playing(p)){e.setCanceled(true);Loadout.give(p,e.getEntity().getItem());}}
+    @SubscribeEvent public static void xp(LivingExperienceDropEvent e){if(Content.enemy(e.getEntity()))e.setDroppedExperience(0);}
+    @SubscribeEvent public static void pickup(EntityItemPickupEvent e){if(e.getEntity() instanceof ServerPlayer p&&Loadout.playing(p)){if(Loadout.absorb(p,e.getItem().getItem()))e.getItem().discard();e.setCanceled(true);}}
+    @SubscribeEvent public static void arrow(EntityJoinLevelEvent e){if(e.getEntity() instanceof net.minecraft.world.entity.projectile.AbstractArrow arrow&&arrow.getOwner() instanceof ServerPlayer p&&Loadout.playing(p)){var data=Loadout.data(p);data.putInt("arrows",Math.max(0,data.getInt("arrows")-1));arrow.pickup=net.minecraft.world.entity.projectile.AbstractArrow.Pickup.DISALLOWED;}}
     @SubscribeEvent public static void commands(RegisterCommandsEvent event) { ClassicCommands.register(event.getDispatcher()); }
     @SubscribeEvent public static void immutableRules(net.minecraftforge.event.CommandEvent event) {
         String[] words=event.getParseResults().getReader().getString().trim().split("\\s+");

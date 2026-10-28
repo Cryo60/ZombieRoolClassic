@@ -8,11 +8,13 @@ import net.minecraft.world.level.block.state.*;
 import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.phys.shapes.*;
 
-/** Blocks mobs while players and projectiles pass through. No path markers. */
-public final class RestrictBlock extends Block {
-    public RestrictBlock() { super(BlockBehaviour.Properties.of().strength(-1, 3600000).noOcclusion().isSuffocating((s,l,p) -> false).isViewBlocking((s,l,p) -> false)); }
+/** Invisible wall; mapper visibility is independent of entity collision. */
+public final class RestrictBlock extends TechnicalBlock {
+    public RestrictBlock() { super(true); }
     @Override public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return context instanceof EntityCollisionContext c && c.getEntity() instanceof Mob ? Shapes.block() : Shapes.empty();
+        if(context instanceof EntityCollisionContext c&&c.getEntity() instanceof net.minecraft.world.entity.player.Player player&&(player.isCreative()||player.isSpectator()))return Shapes.empty();
+        return Shapes.block();
     }
     @Override public BlockPathTypes getBlockPathType(BlockState s, BlockGetter l, BlockPos p, Mob mob) { return BlockPathTypes.BLOCKED; }
+    @Override public boolean isPathfindable(BlockState s,BlockGetter l,BlockPos p,net.minecraft.world.level.pathfinder.PathComputationType type){return false;}
 }

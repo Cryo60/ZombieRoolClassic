@@ -27,7 +27,7 @@ public final class Content {
     public static final RegistryObject<Item> GRENADE = ITEMS.register("grenade", GrenadeItem::new);
     public static final RegistryObject<Item> TEXTURE_KIT = ITEMS.register("texture_kit",()->new Item(new Item.Properties().stacksTo(1)){
         @Override public net.minecraft.world.InteractionResultHolder<ItemStack> use(net.minecraft.world.level.Level level,net.minecraft.world.entity.player.Player p,net.minecraft.world.InteractionHand hand){
-            if(p instanceof net.minecraft.server.level.ServerPlayer player && p.isCreative() && p.hasPermissions(2)){Network.assets(player);Network.menu(player,"kit");}
+            if(p instanceof net.minecraft.server.level.ServerPlayer player && p.isCreative() && p.hasPermissions(2)){Network.kitMetadata(player);Network.menu(player,"kit");}
             return net.minecraft.world.InteractionResultHolder.sidedSuccess(p.getItemInHand(hand),level.isClientSide);
         }
     });
@@ -35,6 +35,8 @@ public final class Content {
     public static final RegistryObject<Block> ZOMBIE_SPAWNER = block("zombie_spawner", () -> new MarkerBlock("zombie"));
     public static final RegistryObject<Block> SPIDER_SPAWNER = block("spider_spawner", () -> new MarkerBlock("spider"));
     public static final RegistryObject<Block> RESTRICT = block("restrict", RestrictBlock::new);
+    public static final RegistryObject<Block> BARRICADE=block("barricaded_door",Defense.Barricade::new);
+    public static final RegistryObject<Block> BROKEN_DOOR=BLOCKS.register("broken_door",Defense.BrokenDoor::new);
     public static final RegistryObject<Block> OBSTACLE = block("buyable_obstacle", () -> new ShopBlock(false));
     public static final RegistryObject<Block> WEAPON = block("buyable_weapon", () -> new ShopBlock(true));
     public static final RegistryObject<BlockEntityType<ShopBlock.Data>> SHOP_DATA = BLOCK_ENTITIES.register("shop",
@@ -68,7 +70,7 @@ public final class Content {
         TABS.register("classic", () -> CreativeModeTab.builder().title(Component.literal("ZombieRool Classic"))
             .icon(() -> new ItemStack(GUNS.get("pistol").get())).displayItems((params, out) -> {
                 GUNS.values().forEach(g -> out.accept(g.get())); out.accept(GRENADE.get());out.accept(TEXTURE_KIT.get());
-                for (var b : List.of(PLAYER_SPAWNER, ZOMBIE_SPAWNER, SPIDER_SPAWNER, RESTRICT, OBSTACLE, WEAPON)) out.accept(b.get());
+                for (var b : List.of(PLAYER_SPAWNER, ZOMBIE_SPAWNER, SPIDER_SPAWNER, RESTRICT, OBSTACLE, WEAPON,BARRICADE)) out.accept(b.get());
                 for(var b:BLOCKS.getEntries())if(b.getId().getPath().startsWith("texture_")&&!b.getId().getPath().endsWith("_water"))out.accept(b.get());
             }).build());
     }

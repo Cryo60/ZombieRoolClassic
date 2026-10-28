@@ -18,6 +18,8 @@ ClassicApi.stop(level); // Restaure la map sans déconnexion.
 
 `state` expose la manche, le nombre d'ennemis, l'intermission en ticks et les UUID des participants et éliminés. `weapons(level)` renvoie les définitions natives et personnalisées. `createWeapon` refuse un identifiant inconnu.
 
+`points(player)` et `addPoints(player, amount)` accèdent à la monnaie virtuelle de partie. `unlockedChannels(level)` renvoie une copie des canaux ouverts ; `unlockChannels(level, "1,2")` en ouvre pendant une partie. Les munitions et grenades sont dématérialisées ; les dons Lua de monnaie, troc ou grenades alimentent directement leurs compteurs.
+
 ### Événements Forge
 
 S'abonner à `MinecraftForge.EVENT_BUS` pour les classes de `ClassicEvents` :

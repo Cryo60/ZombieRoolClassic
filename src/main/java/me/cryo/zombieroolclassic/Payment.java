@@ -13,6 +13,7 @@ public final class Payment {
     public static boolean pay(ServerPlayer player, int flesh) {
         if (flesh < 0) return false;
         if (flesh == 0) return true;
+        if(Loadout.playing(player)){boolean paid=Loadout.pay(player,flesh);if(paid)paid(player);else Match.tell(player,"Pas assez de chair putréfiée.");return paid;}
         // Explicitly holding barter currency gives it priority.
         for (var hand : net.minecraft.world.InteractionHand.values()) {
             var held = player.getItemInHand(hand);
