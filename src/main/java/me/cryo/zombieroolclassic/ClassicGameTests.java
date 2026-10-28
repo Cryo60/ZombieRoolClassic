@@ -47,7 +47,16 @@ public final class ClassicGameTests {
         zombie.move(MoverType.SELF,new net.minecraft.world.phys.Vec3(0,0,1.5));other.move(MoverType.SELF,new net.minecraft.world.phys.Vec3(0,0,1.5));h.assertTrue(zombie.getZ()>door.getZ()+1&&other.getZ()>door.getZ()+1,"Both zombies pass through the broken doorway");
         zombie.setPos(origin.getX()+20,origin.getY()+1,origin.getZ()+20);other.setPos(zombie.position().add(.3,0,0));zombie.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);other.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);zombie.push(other);h.assertTrue(zombie.getDeltaMovement().lengthSqr()>0,"Ordinary crowd separation stays enabled away from doors");
         h.assertTrue(Content.BROKEN_DOOR.get().defaultBlockState().getBlockPathType(level,door.above(),zombie)==net.minecraft.world.level.pathfinder.BlockPathTypes.OPEN,"Upper door half is headroom, not a second walkable floor");
-        h.succeed();
+        // Regression from zrc_castle: a nearby target requires more than 96 walking steps.
+        var longOrigin=origin.offset(0,0,40);
+        for(var cell:BlockPos.betweenClosed(longOrigin,longOrigin.offset(56,4,4))){int x=cell.getX()-longOrigin.getX(),y=cell.getY()-longOrigin.getY(),z=cell.getZ()-longOrigin.getZ();boolean wall=x==0||x==56||z==0||z==4||z==2&&x<=54;level.setBlock(cell,y==0||wall&&y<=3?Blocks.STONE.defaultBlockState():Blocks.AIR.defaultBlockState(),2|16|32);}
+        zombie.setPos(longOrigin.getX()+1.5,longOrigin.getY()+1,longOrigin.getZ()+1.5);zombie.setOnGround(true);player.setPos(longOrigin.getX()+1.5,longOrigin.getY()+1,longOrigin.getZ()+3.5);zombie.setTarget(player);zombie.getNavigation().stop();zombie.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.FOLLOW_RANGE).setBaseValue(96);
+        h.runAfterDelay(2,()->{
+            var start=zombie.blockPosition();var region=new net.minecraft.world.level.PathNavigationRegion(level,start.offset(-112,-112,-112),start.offset(112,112,112));var evaluator=new net.minecraft.world.level.pathfinder.WalkNodeEvaluator();evaluator.setCanPassDoors(true);var finder=new net.minecraft.world.level.pathfinder.PathFinder(evaluator,4096);var shortRoute=finder.findPath(region,zombie,Set.of(player.blockPosition()),96,0,1);
+            h.assertTrue(shortRoute==null||!shortRoute.canReach(),"Old 96-block walking limit reproduces the castle dead end");
+            zombie.getNavigation().stop();var longRoute=zombie.getNavigation().createPath(player,0);h.assertTrue(longRoute!=null&&longRoute.canReach()&&longRoute.getNodeCount()>96,"Nearby player is reached through a detour longer than 96 steps, even with a saved follow range of 96: nodes="+(longRoute==null?0:longRoute.getNodeCount())+", reached="+(longRoute!=null&&longRoute.canReach())+", end="+(longRoute==null?null:longRoute.getEndNode()));
+            h.succeed();
+        });
     }
     @GameTest(template="empty",timeoutTicks=40,batch="lighting")
     public static void muzzleLight(GameTestHelper h){

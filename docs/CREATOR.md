@@ -120,8 +120,11 @@ Le Raygun utilise une explosion compacte : rayon au sol de 2 blocs, rayon sur im
 
 ## Poursuite, réparations et éclairage des tirs
 
-Les zombies poursuivent leur cible même sans ligne de vue. La recherche de trajet vanilla dispose d'un budget de 4096 nœuds et d'une portée locale de 96 blocs pour trouver les détours et escaliers ; le ciblage du joueur reste global. La maintenance des chunks garde le trajet choisi au lieu de le remplacer par une direction droite. La moitié supérieure d'une porte est considérée comme un espace de tête, et les ennemis ne se poussent plus entre eux à proximité des portes.
+Les zombies poursuivent leur cible même sans ligne de vue. La recherche de trajet vanilla dispose d'un budget de 4096 nœuds et d'une distance de recherche minimale de 192 blocs pour trouver les détours et escaliers ; le ciblage du joueur reste global. La maintenance des chunks garde le trajet choisi au lieu de le remplacer par une direction droite. La moitié supérieure d'une porte est considérée comme un espace de tête, et les ennemis ne se poussent plus entre eux à proximité des portes.
 
 Pour réparer, viser la barricade et maintenir F. Il est ensuite possible de se retourner, de surveiller les zombies et de tirer sans perdre la progression. Relâcher F, s'éloigner à plus de 4,5 blocs ou passer derrière un obstacle interrompt la réparation.
 
 Chaque tir crée un bref éclair de lumière vanilla de niveau 15 près du canon. Cette lumière est partagée en multijoueur, sans dépendance à un mod de lumières dynamiques. Elle disparaît après trois ticks via un tick de bloc sauvegardé, et ne notifie pas les circuits redstone voisins.
+
+
+La distance maximale de marche est distincte de la proximité du joueur : dans le château, un joueur derrière un mur peut nécessiter un détour d'environ 109 étapes par l'étage et les escaliers. La navigation autorise ce détour même si un ancien zombie conserve un attribut `follow_range` de 96. Le budget reste limité à 4096 nœuds par recherche.
