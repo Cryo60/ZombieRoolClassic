@@ -1,0 +1,52 @@
+plugins {
+    id 'java'
+    id 'idea'
+    id 'net.minecraftforge.gradle' version '[6.0.14,6.2)'
+}
+version = mod_version
+group = 'me.cryo.zombieroolclassic'
+base { archivesName = 'zombierool-classic' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+minecraft {
+    mappings channel: 'official', version: minecraft_version
+    copyIdeResources = true
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+            property 'forge.logging.console.level', 'info'
+            mods { zombierool_classic { source sourceSets.main } }
+        }
+        client {}
+        server {
+            workingDirectory project.file('run-server')
+            args '--nogui'
+        }
+    }
+}
+repositories {
+    mavenCentral()
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+    maven { url = 'https://maven.createmod.net' }
+}
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    runtimeOnly fg.deobf('maven.modrinth:legacy4j:wfc6kTYb')
+    runtimeOnly fg.deobf('maven.modrinth:factory-api:nBiAgIKy')
+    runtimeOnly fg.deobf('maven.modrinth:effortless-building:VczKVetv')
+    runtimeOnly fg.deobf('dev.engine-room.flywheel:flywheel-forge-1.20.1:1.0.6-beta-266')
+    runtimeOnly fg.deobf('net.createmod.ponder:Ponder-Forge-1.20.1:1.0.91')
+    if (providers.gradleProperty('classic_render_mods').get().toBoolean()) {
+        runtimeOnly fg.deobf('maven.modrinth:embeddium:UTbfe5d1')
+        runtimeOnly fg.deobf('maven.modrinth:oculus:1.20.1-1.8.0')
+    }
+}
+tasks.named('processResources', ProcessResources).configure {
+    inputs.property 'mod_version', mod_version
+    filesMatching('META-INF/mods.toml') { expand mod_version: mod_version }
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+tasks.named('jar').configure { finalizedBy 'reobfJar' }

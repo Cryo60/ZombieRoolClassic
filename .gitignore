@@ -1,0 +1,15 @@
+.gradle/
+build/
+run/
+run-server/
+.idea/
+*.iml
+logs/
+**/texture/
+**/textures/
+**/sound/
+**/sounds/
+*.ogg
+*.wav
+*.mp3
+*.flac
