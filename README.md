@@ -8,6 +8,8 @@ Leurs fichiers ne sont pas embarques dans le JAR du mod.
 
 L'environnement de developpement inclut Effortless Building 3.11, Flywheel et Ponder.
 Embeddium 0.3.31 et Oculus 1.8.0 sont actives pour les essais de compatibilite.
+Compilation et demarrage du client verifies le 28 octobre 2026 avec tous ces mods.
+Aucun shader pack ni test de monde effectue.
 Pour un lancement sans ces deux mods : `./gradlew runClient -Pclassic_render_mods=false`.
 
 - Compiler : `./gradlew build`
