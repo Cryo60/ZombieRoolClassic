@@ -73,9 +73,9 @@ public final class GunItem extends Item {
             double spread = spec.spread() * .017453;
             look = look.add(p.getRandom().nextGaussian() * spread, p.getRandom().nextGaussian() * spread, p.getRandom().nextGaussian() * spread).normalize();
             Vec3 to = from.add(look.scale(spec.range()));
-            var block = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+            var block = bulletTrace(level,from,to,p);
             if (block.getType() != HitResult.Type.MISS) to = block.getLocation();
-            var hit = ProjectileUtil.getEntityHitResult(level, p, from, to, p.getBoundingBox().expandTowards(to.subtract(from)).inflate(1), e -> Content.enemy(e) && e.isAlive() && e.isPickable());
+            var hit = closestEnemy(level,p,from,to);
             if (hit != null && hit.getEntity() instanceof LivingEntity target) {
                 target.invulnerableTime = 0; target.hurt(level.damageSources().playerAttack(p), damage);
                 level.sendParticles(ParticleTypes.CRIT, hit.getLocation().x, hit.getLocation().y, hit.getLocation().z, 3, .1, .1, .1, .02);
@@ -90,12 +90,23 @@ public final class GunItem extends Item {
     }
     public static void fire(ServerPlayer player){var stack=player.getMainHandItem();if(!player.isSpectator()&&stack.getItem() instanceof GunItem)shoot(player,stack);}
     @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
-        if (level == null) return;
-        var spec = spec(level, stack);
-        lines.add(Component.literal(ammo(stack, spec) + " / " + spec.magazine() + " • R : recharger"));
-        lines.add(Component.literal("Réserve : "+reserve(stack,spec)));
     }
     public static int reserve(ItemStack stack,GunSpec spec){return Math.max(0,Math.min(spec.magazine()*6,stack.getOrCreateTag().contains("ClassicReserve")?stack.getTag().getInt("ClassicReserve"):spec.magazine()*6));}
+    public static BlockHitResult bulletTrace(Level level,Vec3 from,Vec3 to,Entity shooter){
+        var context=new ClipContext(from,to,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,shooter){
+            @Override public net.minecraft.world.phys.shapes.VoxelShape getBlockShape(net.minecraft.world.level.block.state.BlockState state,BlockGetter getter,net.minecraft.core.BlockPos pos){
+                if(state.getBlock() instanceof net.minecraft.world.level.block.DoorBlock||state.is(Content.BROKEN_DOOR.get())||state.getBlock() instanceof TechnicalBlock)return net.minecraft.world.phys.shapes.Shapes.empty();
+                return super.getBlockShape(state,getter,pos);
+            }
+        };return level.clip(context);
+    }
+    public static EntityHitResult closestEnemy(Level level,Entity shooter,Vec3 from,Vec3 to){
+        EntityHitResult nearest=null;double distance=from.distanceToSqr(to)+.0001;
+        for(var enemy:level.getEntities(shooter,new AABB(from,to).inflate(1),e->Content.enemy(e)&&e.isAlive()&&e.isPickable())){
+            var bounds=enemy.getBoundingBox().inflate(enemy.getPickRadius());var point=bounds.contains(from)?Optional.of(from):bounds.clip(from,to);
+            if(point.isPresent()&&from.distanceToSqr(point.get())<distance){distance=from.distanceToSqr(point.get());nearest=new EntityHitResult(enemy,point.get());}
+        }return nearest;
+    }
     public static void refill(ServerPlayer p,ItemStack stack){if(!(stack.getItem() instanceof GunItem))return;var spec=spec(p.level(),stack);stack.getOrCreateTag().putInt("ClassicAmmo",spec.magazine());stack.getOrCreateTag().putInt("ClassicReserve",spec.magazine()*6);stack.getTag().remove("ClassicReload");}
     @Override public boolean isFoil(ItemStack stack) { return stack.hasTag() && stack.getTag().getBoolean("ClassicPunched"); }
 }

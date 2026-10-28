@@ -21,7 +21,10 @@ public final class Content {
     public static final DeferredRegister<net.minecraft.sounds.SoundEvent> SOUNDS=DeferredRegister.create(ForgeRegistries.SOUND_EVENTS,ID);
     public static final RegistryObject<net.minecraft.sounds.SoundEvent> MUSIC=sound("zombie_soundtrack"),BUY=sound("buy"),EXPLOSION=sound("explosion_old"),UPGRADED_SHOT=sound("gun_fire_upgraded"),START=sound("start_zombie");
     private static RegistryObject<net.minecraft.sounds.SoundEvent> sound(String id){return SOUNDS.register(id,()->net.minecraft.sounds.SoundEvent.createVariableRangeEvent(new net.minecraft.resources.ResourceLocation(ID,id)));}
+    public static final RegistryObject<net.minecraft.sounds.SoundEvent> NEXT_WAVE=sound("next_wave_zombie");
     public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(net.minecraft.core.registries.Registries.CREATIVE_MODE_TAB, ID);
+    public static final DeferredRegister<net.minecraft.world.inventory.MenuType<?>> MENUS=DeferredRegister.create(ForgeRegistries.MENU_TYPES,ID);
+    public static final RegistryObject<net.minecraft.world.inventory.MenuType<ShopMenu>> SHOP_MENU=MENUS.register("shop",()->net.minecraftforge.common.extensions.IForgeMenuType.create(ShopMenu::new));
     public static final Map<String, RegistryObject<Item>> GUNS = new LinkedHashMap<>();
     public static final RegistryObject<Item> CUSTOM_GUN = ITEMS.register("custom_gun", () -> new GunItem("custom"));
     public static final RegistryObject<Item> GRENADE = ITEMS.register("grenade", GrenadeItem::new);
@@ -81,7 +84,7 @@ public final class Content {
         return result;
     }
     public static void register(IEventBus bus) {
-        TextureWater.register(bus);
+        TextureWater.register(bus);MENUS.register(bus);
         ITEMS.register(bus); BLOCKS.register(bus); ENTITIES.register(bus); BLOCK_ENTITIES.register(bus); TABS.register(bus);SOUNDS.register(bus);
         bus.addListener(Content::attributes);
     }

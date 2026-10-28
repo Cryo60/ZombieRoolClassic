@@ -6,6 +6,7 @@ import net.minecraft.world.item.*;
 
 /** Server-owned match inventory. Only hotbar indices 0 and 1 contain weapons. */
 public final class Loadout {
+    public static boolean canCollect(net.minecraft.world.entity.player.Player player,net.minecraft.world.entity.item.ItemEntity item){var tag=item.getPersistentData();return !tag.hasUUID("ClassicKillOwner")||tag.getUUID("ClassicKillOwner").equals(player.getUUID());}
     public static CompoundTag data(ServerPlayer p){var root=p.getPersistentData();if(!root.contains("ClassicLoadout"))root.put("ClassicLoadout",new CompoundTag());return root.getCompound("ClassicLoadout");}
     public static boolean playing(ServerPlayer p){return Match.get(p.serverLevel()).active&&Match.get(p.serverLevel()).participants.contains(p.getUUID());}
     public static void reset(ServerPlayer p){var d=data(p);d.putInt("flesh",0);d.putInt("grenades",4);d.putInt("arrows",48);for(String key:java.util.List.of("iron","potato","carrot"))d.putInt(key,0);}

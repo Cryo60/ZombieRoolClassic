@@ -38,5 +38,13 @@
         "stream": true
       }
     ]
+  },
+  "next_wave_zombie": {
+    "sounds": [
+      {
+        "name": "zombierool_classic:next_wave_zombie",
+        "stream": false
+      }
+    ]
   }
 }

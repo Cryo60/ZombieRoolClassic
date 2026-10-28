@@ -65,12 +65,14 @@ public final class WorldJournal extends SavedData {
         data.put("blocks", ((net.minecraft.world.ticks.LevelChunkTicks<net.minecraft.world.level.block.Block>)chunk.getBlockTicks()).save(level.getGameTime(), b -> BuiltInRegistries.BLOCK.getKey(b).toString()));
         data.put("fluids", ((net.minecraft.world.ticks.LevelChunkTicks<net.minecraft.world.level.material.Fluid>)chunk.getFluidTicks()).save(level.getGameTime(), f -> BuiltInRegistries.FLUID.getKey(f).toString()));
         journal.chunks.put(key, data);
-        for (var pos : Set.copyOf(chunk.getBlockEntitiesPos())) if(chunk.getBlockEntity(pos)!=null)ClassicMap.get(level).remember(level,pos);
+        // ChunkEvent.Load runs before the chunk's future is completed. Reading through
+        // Level.getBlockState here would wait for that same future on the server thread.
+        for (var pos : Set.copyOf(chunk.getBlockEntitiesPos())) if(chunk.getBlockEntity(pos)!=null)ClassicMap.get(level).remember(chunk,pos);
         journal.setDirty();
     }
     public static void changing(ServerLevel level, LevelChunk chunk, BlockPos pos, net.minecraft.world.level.block.state.BlockState next) {
         if (!recording(level) || chunk.getBlockState(pos) == next) return;
-        chunk(level,chunk); ClassicMap.get(level).remember(level,pos);
+        chunk(level,chunk); ClassicMap.get(level).remember(chunk,pos);
     }
     public static void recover(ServerLevel level) { if (get(level).active) restore(level); }
     public static boolean rejectStaleEntity(ServerLevel level, Entity entity, boolean fromDisk) {

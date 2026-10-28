@@ -21,7 +21,7 @@ Utiliser le bloc d'achat en créatif ouvre son panneau Legacy4J. Viser le bloc p
 /zrc shop region 10 64 10 12 66 10
 ```
 
-`shop item` copie l'item tenu, son nombre et ses données. `shop region` définit la zone à retirer pour un obstacle (4096 blocs maximum). Sans zone, le marqueur constitue l'obstacle. Les blocs et leurs données reviennent en fin de partie.
+`shop item` copie l'item tenu et ses données. `shop region` reste disponible pour définir une zone (4096 blocs maximum). Sans zone, tous les blocs d'obstacle directement connectés constituent un groupe. Les blocs et leurs données reviennent en fin de partie.
 
 ```text
 /zrc prices 10 50
@@ -59,6 +59,12 @@ Les trois spawners sont visibles et sélectionnables uniquement en créatif ; il
 
 ## Canaux et défenses
 
+Clic droit créatif sur une arme murale : sélectionner l'arme dans l'inventaire affiché, saisir le prix, choisir la sortie redstone (désactivée, continue après achat, ou impulsion d'une seconde), puis Enregistrer. Le slot copie l'arme sans la consommer.
+
+Clic droit créatif sur un obstacle : prix, canaux à déverrouiller, Enregistrer. Les réglages se propagent aux blocs d'obstacle directement connectés ; un achat retire ce groupe et débloque ses canaux. Tenir un bloc lors du clic droit permet de choisir son apparence. Aucune saisie de coordonnées n'est nécessaire.
+
+Pendant une partie, les joueurs ne peuvent ouvrir les portes par clic droit, avec aucune des deux mains. Les réparations restent accessibles avec F ; les zombies peuvent toujours attaquer les portes.
+
 Clic droit créatif sur un spawner pour ses canaux, ou viser le marqueur et utiliser :
 
 ```text
@@ -73,9 +79,9 @@ La Barricaded Door utilise deux moitiés, stages 5 à 0 synchronisés et lien en
 
 ## Mystery Box, munitions et grenades
 
-Maj + clic droit créatif sur un double coffre, ou `/zrc box`, ajoute/retire un emplacement de Mystery Box. Un emplacement enregistré est choisi en début de partie. La récompense est décidée avant le roulement de trois secondes, puis réservée dix secondes à l'acheteur ; F la prend. Après expiration, elle disparaît sans remboursement.
+Les doubles coffres des chunks chargés sont détectés automatiquement au démarrage. Un seul devient actif : son nom flotte au-dessus et des particules le signalent. `/zrc box` permet aussi d'enregistrer un emplacement situé plus loin. La récompense est décidée avant le roulement de trois secondes, puis réservée dix secondes à l'acheteur ; F la prend. Après expiration, elle disparaît sans remboursement.
 
-Les achats se font avec F ; le Pack-a-Punch nécessite un signal redstone. Posséder déjà l'arme d'un mur transforme l'achat en recharge complète au même prix. Pour une arme améliorée, le supplément vaut le prix Pack-a-Punch de la map. Une nouvelle arme remplace celle sélectionnée si les deux slots sont occupés.
+Viser une interaction affiche le prompt et son coût. Maintenir F pendant une seconde valide l'achat au mur, l'obstacle ou le Pack-a-Punch ; relâcher ou détourner le regard annule la progression. Une réparation de porte vanilla dure trois secondes. La Mystery Box utilise un appui simple. Le Pack-a-Punch nécessite un signal redstone. Posséder déjà l'arme d'un mur transforme l'achat en recharge complète au même prix. Pour une arme améliorée, le supplément vaut le prix Pack-a-Punch de la map. Une nouvelle arme remplace celle sélectionnée si les deux slots sont occupés.
 
 Les munitions des guns sont virtuelles : chargeur de base × 6 en réserve. G lance une grenade ; quatre au départ, quatre maximum, une rendue par manche. Les grenades infligent 16 dégâts + 25 % de vie maximale, atténués avec la distance ; elles blessent le lanceur mais jamais ses coéquipiers.
 

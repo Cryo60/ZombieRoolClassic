@@ -58,9 +58,12 @@ public final class ClassicMap extends SavedData {
         return tag;
     }
     public void remember(ServerLevel level, BlockPos pos) {
+        remember(level.getChunkAt(pos),pos);
+    }
+    public void remember(net.minecraft.world.level.chunk.LevelChunk chunk,BlockPos pos){
         if (restore.containsKey(pos)) return;
-        var tag = new CompoundTag(); tag.put("state", NbtUtils.writeBlockState(level.getBlockState(pos)));
-        var entity = level.getBlockEntity(pos); if (entity != null) tag.put("entity", entity.saveWithFullMetadata());
+        var tag = new CompoundTag(); tag.put("state", NbtUtils.writeBlockState(chunk.getBlockState(pos)));
+        var entity = chunk.getBlockEntity(pos); if (entity != null) tag.put("entity", entity.saveWithFullMetadata());
         restore.put(pos.immutable(), tag); setDirty();
     }
     public void restoreBlocks(ServerLevel level) {

@@ -18,7 +18,7 @@ public final class ClassicCommands {
             .then(literal("start").executes(c -> run(c, () -> Match.get(c.getSource().getLevel()).start())))
             .then(literal("stop").executes(c -> run(c, () -> Match.get(c.getSource().getLevel()).stop())))
             .then(literal("reload").executes(c -> run(c, () -> Packs.reload(c.getSource().getLevel()))))
-            .then(literal("status").executes(c -> { var m = Match.get(c.getSource().getLevel()); c.getSource().sendSuccess(() -> Component.literal("Classic : " + (m.active ? "manche " + m.wave + ", " + (m.remaining + m.enemies.size()) + " ennemis" : "édition")), false); return 1; }))
+            .then(literal("status").executes(c -> { var m = Match.get(c.getSource().getLevel()); c.getSource().sendSuccess(() -> Component.literal("Classic : " + (m.active ? "manche " + m.wave : "édition")), false); return 1; }))
             .then(literal("fog").then(literal("off").executes(c -> run(c, () -> { var map = ClassicMap.get(c.getSource().getLevel()); map.fogEnabled = false; map.setDirty(); Match.get(c.getSource().getLevel()).sync(); })))
                 .then(argument("near", FloatArgumentType.floatArg(0, 512)).then(argument("far", FloatArgumentType.floatArg(1, 512)).executes(c -> run(c, () -> {
                     float near = FloatArgumentType.getFloat(c,"near"), far = FloatArgumentType.getFloat(c,"far"); if (near >= far) throw new IllegalArgumentException("near doit être inférieur à far");
@@ -43,7 +43,7 @@ public final class ClassicCommands {
     }
     private interface Work { void run() throws Exception; }
     private static int run(CommandContext<CommandSourceStack> c, Work work) {
-        try { work.run(); c.getSource().sendSuccess(() -> Component.literal("Classic : OK"), false); return 1; }
+        try { work.run(); return 1; }
         catch (Exception e) { c.getSource().sendFailure(Component.literal("Classic : " + e.getMessage())); return 0; }
     }
     private static ShopBlock.Data shop(CommandContext<CommandSourceStack> c) {

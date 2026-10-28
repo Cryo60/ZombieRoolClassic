@@ -35,6 +35,7 @@ public final class ClassicExplosive extends ThrowableItemProjectile {
     }
     @Override protected void onHit(HitResult hit) {
         if (level().isClientSide) return;
+        if(rocket&&hit instanceof BlockHitResult block){var state=level().getBlockState(block.getBlockPos());if(state.getBlock() instanceof net.minecraft.world.level.block.DoorBlock||state.is(Content.BROKEN_DOOR.get())||state.getBlock() instanceof TechnicalBlock)return;}
         if (rocket || hit instanceof EntityHitResult) explode();
         else if(hit instanceof BlockHitResult block){var normal=net.minecraft.world.phys.Vec3.atLowerCornerOf(block.getDirection().getNormal());var velocity=getDeltaMovement();setPos(hit.getLocation().add(normal.scale(.03)));setDeltaMovement(velocity.subtract(normal.scale(2*velocity.dot(normal))).scale(.4));}
     }

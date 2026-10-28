@@ -39,11 +39,14 @@ public final class Events {
     @SubscribeEvent public static void death(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) Match.get(player.serverLevel()).died(player);
         if (Content.enemy(event.getEntity()) && event.getEntity().level() instanceof ServerLevel level) Match.get(level).killed(event.getEntity());
-        if(Content.enemy(event.getEntity())&&event.getSource().getEntity() instanceof ServerPlayer killer)Loadout.credit(killer,1);
     }
     @SubscribeEvent public static void drops(LivingDropsEvent event) {
         if (Content.enemy(event.getEntity())) {
             event.getDrops().clear();
+            if(event.getSource().getEntity() instanceof ServerPlayer killer){
+                var mob=event.getEntity();var flesh=new ItemEntity(mob.level(),mob.getX(),mob.getY()+.25,mob.getZ(),new ItemStack(Items.ROTTEN_FLESH));
+                flesh.getPersistentData().putUUID("ClassicKillOwner",killer.getUUID());flesh.setTarget(killer.getUUID());flesh.setDefaultPickUpDelay();event.getDrops().add(flesh);
+            }
         }
         if (event.getEntity() instanceof Player) event.getDrops().clear();
     }
@@ -64,6 +67,14 @@ public final class Events {
         if (event.getEntity() instanceof ServerPlayer p) Network.assets(p);
     }
     @SubscribeEvent public static void interact(PlayerInteractEvent.RightClickBlock event) {
+        // Block both hands before vanilla DoorBlock.use toggles OPEN. Repairs use F.
+        if (event.getLevel() instanceof ServerLevel doorLevel && Match.get(doorLevel).active && doorLevel.getBlockState(event.getPos()).getBlock() instanceof DoorBlock) {
+            event.setUseBlock(net.minecraftforge.eventbus.api.Event.Result.DENY);
+            event.setUseItem(net.minecraftforge.eventbus.api.Event.Result.DENY);
+            event.setCanceled(true);
+            event.setCancellationResult(net.minecraft.world.InteractionResult.FAIL);
+            return;
+        }
         if(event.getEntity() instanceof ServerPlayer mapper&&mapper.isCreative()&&mapper.hasPermissions(2)&&mapper.isShiftKeyDown()&&Purchases.doubleChest(mapper,event.getPos())){var map=ClassicMap.get(mapper.serverLevel());var root=MysteryBox.canonical(mapper.serverLevel(),event.getPos());if(!map.mysteryLocations.remove(root))map.mysteryLocations.add(root);map.setDirty();Match.tell(mapper,map.mysteryLocations.contains(root)?"Emplacement Mystery Box ajouté":"Emplacement Mystery Box retiré");event.setCanceled(true);return;}
         if (!(event.getEntity() instanceof ServerPlayer p) || p.isCreative() || event.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND) return;
         var level = p.serverLevel(); var state = level.getBlockState(event.getPos());
@@ -72,7 +83,10 @@ public final class Events {
     }
     @SubscribeEvent public static void drop(net.minecraftforge.event.entity.item.ItemTossEvent e){if(e.getPlayer() instanceof ServerPlayer p&&Loadout.playing(p)){e.setCanceled(true);Loadout.give(p,e.getEntity().getItem());}}
     @SubscribeEvent public static void xp(LivingExperienceDropEvent e){if(Content.enemy(e.getEntity()))e.setDroppedExperience(0);}
-    @SubscribeEvent public static void pickup(EntityItemPickupEvent e){if(e.getEntity() instanceof ServerPlayer p&&Loadout.playing(p)){if(Loadout.absorb(p,e.getItem().getItem()))e.getItem().discard();e.setCanceled(true);}}
+    @SubscribeEvent(priority=EventPriority.HIGHEST) public static void pickup(EntityItemPickupEvent e){
+        if(!Loadout.canCollect(e.getEntity(),e.getItem())){e.setCanceled(true);return;}
+        if(e.getEntity() instanceof ServerPlayer p&&Loadout.playing(p)){int count=e.getItem().getItem().getCount();if(Loadout.absorb(p,e.getItem().getItem())){p.take(e.getItem(),count);e.getItem().discard();}e.setCanceled(true);}
+    }
     @SubscribeEvent public static void arrow(EntityJoinLevelEvent e){if(e.getEntity() instanceof net.minecraft.world.entity.projectile.AbstractArrow arrow&&arrow.getOwner() instanceof ServerPlayer p&&Loadout.playing(p)){var data=Loadout.data(p);data.putInt("arrows",Math.max(0,data.getInt("arrows")-1));arrow.pickup=net.minecraft.world.entity.projectile.AbstractArrow.Pickup.DISALLOWED;}}
     @SubscribeEvent public static void commands(RegisterCommandsEvent event) { ClassicCommands.register(event.getDispatcher()); }
     @SubscribeEvent public static void immutableRules(net.minecraftforge.event.CommandEvent event) {

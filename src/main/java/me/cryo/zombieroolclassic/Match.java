@@ -53,7 +53,7 @@ public final class Match {
         active = true; wave = 0; remaining = 0; intermission = 100; spawnClock = 0;
         doorHealth.clear(); brokenDoors.clear();unlockedChannels.clear();MysteryBox.begin(level);
         for (var p : level.players()) if (participants.contains(p.getUUID())) equip(p);
-        announce("ZombieRool Classic : la partie commence !"); LuaScripts.fire(level, "on_game_start", 0, ""); net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new me.cryo.zombieroolclassic.api.ClassicEvents.MatchStarted(level)); sync();
+        LuaScripts.fire(level, "on_game_start", 0, ""); net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new me.cryo.zombieroolclassic.api.ClassicEvents.MatchStarted(level)); sync();
         for(var p:level.players())p.playNotifySound(Content.START.get(),net.minecraft.sounds.SoundSource.PLAYERS,1,1);
     }
     private void equip(ServerPlayer p) {
@@ -71,14 +71,14 @@ public final class Match {
         for(var p:level.players()){Loadout.enforce(p);Interaction.tick(p);if(level.getGameTime()%2==0)Network.inventory(p);}
         participants.removeIf(id -> { var p = level.getServer().getPlayerList().getPlayer(id); return p == null || p.level() != level; });
         if (participants.isEmpty() || level.players().stream().noneMatch(p -> participants.contains(p.getUUID()) && !eliminated.contains(p.getUUID()) && p.isAlive() && !p.isSpectator())) {
-            announce("Fin de partie — manche " + wave); stop(); return;
+            stop(); return;
         }
         if (level.getGameTime() % 20 == 0) sync();
         if (intermission > 0) { if (--intermission == 0) nextWave(); return; }
-        if (remaining > 0 && ++spawnClock >= 20) { spawnClock = 0; if (enemies.size() < Math.min(100, 24 * participants.size()) && spawn()) remaining--; }
+        if (remaining > 0 && ++spawnClock >= WaveManager.spawnInterval(wave)) { spawnClock = 0; if (enemies.size() < Math.min(100, 24 * participants.size()) && spawn()) remaining--; }
         // Dead entities are removed by the death event; keep unloaded entities counted.
         if (remaining == 0 && enemies.isEmpty()) {
-            intermission = 160; announce("Manche " + wave + " terminée. Prochaine manche dans 8 secondes."); LuaScripts.fire(level, "on_wave_end", wave, ""); net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new me.cryo.zombieroolclassic.api.ClassicEvents.Wave(level,wave,false));
+            intermission = WaveManager.breakTicks(level); for(var player:level.players())player.playNotifySound(Content.NEXT_WAVE.get(),net.minecraft.sounds.SoundSource.PLAYERS,1,1); sync(); LuaScripts.fire(level, "on_wave_end", wave, ""); net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new me.cryo.zombieroolclassic.api.ClassicEvents.Wave(level,wave,false));
         }
     }
     private void nextWave() {
@@ -90,7 +90,7 @@ public final class Match {
         eliminated.clear();
         for(var p:level.players())if(participants.contains(p.getUUID())&&!p.isSpectator())Loadout.wave(p);
         remaining = WaveManager.count(wave,participants.size());
-        announce("Manche " + wave + " — " + remaining + " ennemis"); LuaScripts.fire(level, "on_wave_start", wave, ""); net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new me.cryo.zombieroolclassic.api.ClassicEvents.Wave(level,wave,true)); sync();
+        LuaScripts.fire(level, "on_wave_start", wave, ""); net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new me.cryo.zombieroolclassic.api.ClassicEvents.Wave(level,wave,true)); sync();
     }
     private boolean spawn() {
         var map = ClassicMap.get(level);

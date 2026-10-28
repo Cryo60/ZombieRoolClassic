@@ -38,29 +38,6 @@ public class LegacyMenus extends PanelVListScreen {
     }
 
     @OnlyIn(Dist.CLIENT)
-    public static final class Shop extends PanelBackgroundScreen {
-        private int price;
-        private final String initialPos;
-        private EditBox from,to,channels;
-        public Shop(Screen parent,String settings){super(parent,s->Panel.centered(s,()->300,()->Math.min(260,s.height-16)),Component.literal("Achat Classic"));String[] parts=settings.split(":");price=Integer.parseInt(parts[1]);initialPos=parts[2]+" "+parts[3]+" "+parts[4];}
-        private void button(String title,int x,int y,int w,Runnable action){addRenderableWidget(Button.builder(Component.literal(title),b->action.run()).bounds(x,y,w,20).build());}
-        private void price(int delta){price=Math.max(0,Math.min(100000,price+delta));command("zrc shop price "+price);rebuildWidgets();}
-        @Override protected void init(){super.init();int x=panel.x+12,y=panel.y+30,w=panel.width-24;
-            button("-10",x,y,w/4-3,()->price(-10));button("-1",x+w/4,y,w/4-3,()->price(-1));button("+1",x+w/2,y,w/4-3,()->price(1));button("+10",x+3*w/4,y,w/4-3,()->price(10));
-            button("Vendre l'item tenu en main",x,y+25,w,()->command("zrc shop item"));
-            String oldFrom=from==null?initialPos:from.getValue(),oldTo=to==null?initialPos:to.getValue();
-            from=new EditBox(font,x,y+65,w,18,Component.literal("Début de l'obstacle : x y z"));from.setMaxLength(80);from.setValue(oldFrom);addRenderableWidget(from);
-            to=new EditBox(font,x,y+90,w,18,Component.literal("Fin de l'obstacle : x y z"));to.setMaxLength(80);to.setValue(oldTo);addRenderableWidget(to);
-            button("Définir la zone de l'obstacle",x,y+115,w,()->command("zrc shop region "+from.getValue()+" "+to.getValue()));
-            channels=new EditBox(font,x,y+140,w/2-4,18,Component.literal("Canaux à déverrouiller"));channels.setHint(Component.literal("Canaux : 1,2,3"));channels.setMaxLength(128);addRenderableWidget(channels);
-            button("Canaux",x+w/2,y+140,w/2,()->command("zrc shop channels \""+channels.getValue()+"\""));
-            button("Retour",x,panel.y+panel.height-32,w,this::onClose);
-        }
-        @Override public void render(GuiGraphics g,int mx,int my,float partial){super.render(g,mx,my,partial);g.drawCenteredString(font,"Prix : "+price+" chairs putréfiées",panel.x+panel.width/2,panel.y+13,0xFFFFFF);}
-        @Override public boolean isPauseScreen(){return false;}
-    }
-
-    @OnlyIn(Dist.CLIENT)
     public static final class Kit extends PanelBackgroundScreen {
         private static int selected;
         private int page;

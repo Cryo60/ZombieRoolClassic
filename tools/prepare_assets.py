@@ -57,11 +57,11 @@ def main():
     for stage in range(6):
         for half in ("lower","upper"):
             name=f"barricaded_door_{stage}_{half}"
-            texture=f"zombierool_classic:block/barricade{stage}" if stage else "minecraft:block/oak_planks"
+            texture="zombierool_classic:block/lower_door" if half=="lower" else f"zombierool_classic:block/barricade{stage}"
             elements=[]
-            if stage:
-                # Each source PNG shows the entire two-block barricade; map its respective half.
-                uv=[0,0 if half=="upper" else 8,16,8 if half=="upper" else 16]
+            if stage or half=="lower":
+                # Dedicated lower panel; stage sprites occupy the upper block in full.
+                uv=[0,0,16,16]
                 elements=[{"from":[0,0,7],"to":[16,16,9],"faces":{face:{"texture":"#all","uv":uv} for face in ("north","south","east","west","up","down")}}]
             write(ASSETS/f"models/block/{name}.json",{"textures":{"all":texture,"particle":"minecraft:block/oak_planks"},"elements":elements,"render_type":"minecraft:cutout"})
             for facing,angle in {"north":0,"east":90,"south":180,"west":270}.items():
@@ -81,13 +81,19 @@ def main():
             target = ASSETS / f"textures/item/{name}.png"
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, target)
-    sounds=args.sounds or (args.guns.parent/"sons" if args.guns else None)
+    sounds=args.sounds or (args.guns.parent/"sons" if args.guns else args.classic/"sons")
     events={}
-    for name in ("buy","explosion_old","gun_fire_upgraded","start_zombie","zombie_soundtrack"):
+    for name in ("buy","explosion_old","gun_fire_upgraded","start_zombie","zombie_soundtrack","next_wave_zombie"):
         events[name]={"sounds":[{"name":f"zombierool_classic:{name}","stream":name=="zombie_soundtrack"}]}
         if sounds and (sounds/f"{name}.ogg").is_file():
             target=ASSETS/f"sounds/{name}.ogg";target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(sounds/f"{name}.ogg",target)
     write(ASSETS/"sounds.json",events)
+    next_wave=ASSETS/"sounds/next_wave_zombie.ogg"
+    if next_wave.exists():
+        raw=next_wave.read_bytes();identity=raw.index(b"\x01vorbis");rate=struct.unpack_from("<I",raw,identity+12)[0]
+        pages=[m.start() for m in re.finditer(b"OggS",raw)]
+        samples=max(struct.unpack_from("<q",raw,page+6)[0] for page in pages)
+        write(DATA/"zombierool_classic/wave_timing.json",{"next_wave_ticks":(samples*20+rate-1)//rate+2})
     item("texture_kit", "minecraft:item/painting")
     item("custom_gun", "minecraft:item/iron_horse_armor")
     gun_model = json.loads((ASSETS / "models/item/custom_gun.json").read_text())

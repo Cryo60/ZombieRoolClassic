@@ -19,6 +19,8 @@ public class TechnicalBlock extends Block {
     @Override public VoxelShape getVisualShape(BlockState s,BlockGetter l,BlockPos p,CollisionContext c){return Shapes.empty();}
     @Override public VoxelShape getOcclusionShape(BlockState s,BlockGetter l,BlockPos p){return Shapes.empty();}
     @Override public int getLightBlock(BlockState s,BlockGetter l,BlockPos p){return 0;}
+    @Override public float getShadeBrightness(BlockState s,BlockGetter l,BlockPos p){return 1;}
+    @Override public boolean propagatesSkylightDown(BlockState s,BlockGetter l,BlockPos p){return true;}
     @Override public BlockPathTypes getBlockPathType(BlockState s,BlockGetter l,BlockPos p,Mob mob){return BlockPathTypes.OPEN;}
     @Override public boolean isPathfindable(BlockState s,BlockGetter l,BlockPos p,PathComputationType type){return true;}
 }

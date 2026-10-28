@@ -8,12 +8,14 @@ Mod autonome Minecraft **1.20.1 / Forge 47.4.10 / Java 17**. Legacy4J **1.8.6 LT
 - **R** : recharger ; rechargement automatique à zéro. Réserve virtuelle = chargeur de base × 6.
 - **F** : acheter, récupérer l'arme tirée par la Mystery Box, améliorer ou réparer (maintenir).
 - **G** : grenade. Quatre au départ, maximum quatre ; une récupérée à chaque manche.
-- **Clic gauche** : tirer ; maintien pour les armes automatiques. Le clic droit reste disponible pour les achats et les interactions.
+- **Clic gauche** : tirer ; maintien pour les armes automatiques. Maintenir F pour les achats au mur, obstacles, améliorations et réparations ; appuyer sur F pour la Mystery Box.
 - En créatif, placer un **Player Spawner** et un **Zombie Spawner** ou **Spider Spawner**, puis démarrer depuis le menu ou `/zrc start`.
 - Les joueurs éliminés perdent leur équipement de partie et reviennent à la manche suivante. Si toute l'équipe est éliminée, la partie se termine.
 - Le journal remet la map et les inventaires de création à leur état d'avant partie **sans déconnexion**.
 
 Les zombies utilisent les déplacements et attaques Minecraft et ciblent le joueur valide le plus proche sans limite de distance. Ils ne brûlent pas au soleil, mais restent vulnérables au feu. Les spiders sont de petits crawlers bondissants sans gaz. **Restrict** est un mur invisible en survie, visible à 40 % en créatif ; les marqueurs de spawners n'ont aucune collision. Aucun bloc Path n'est nécessaire.
+
+La chair apparaît au sol et doit être ramassée par le tueur ; les autres joueurs ne peuvent pas la prendre. Le HUD conserve la hotbar, l'XP et les cœurs Legacy4J ; munitions et grenades remplacent nourriture et armure. Les manches ne produisent pas de messages dans le chat ni de compteur d'ennemis. Le son `next_wave_zombie` se termine avant la reprise des apparitions.
 
 ## Achats
 
@@ -40,6 +42,8 @@ Pas de cycle jour/nuit, pas de spawn naturel, aucun mob autre que les ennemis Cl
 ## Développement
 
 IntelliJ IDEA : ouvrir ce dossier avec le wrapper Gradle et Java 17. Configurations **Classic - Client**, **Classic - Serveur**, **Classic - Compiler**. `gradlew.bat genIntellijRuns` génère les lancements natifs Forge.
+
+Après une modification des mixins, régénérer les lancements natifs IntelliJ avec `genIntellijRuns` : leur configuration doit contenir `--mixin.config classic.mixins.json`. Le lancement partagé **Classic - Client** utilise directement Gradle. Pour isoler un essai client, `-Pclassic_run_directory=run-ui-qa` utilise un autre dossier de jeu.
 
 ```powershell
 .\gradlew.bat build

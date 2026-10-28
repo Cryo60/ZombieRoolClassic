@@ -22,7 +22,9 @@ minecraft {
             property 'mixin.env.refMapRemappingFile', "${buildDir}/createSrgToMcp/output.srg"
             mods { zombierool_classic { source sourceSets.main } }
         }
-        client {}
+        client {
+            if (providers.gradleProperty('classic_run_directory').isPresent()) workingDirectory project.file(providers.gradleProperty('classic_run_directory').get())
+        }
         server {
             workingDirectory project.file('run-server')
             args '--nogui'

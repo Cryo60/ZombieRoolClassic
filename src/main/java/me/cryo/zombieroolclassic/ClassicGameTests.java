@@ -119,8 +119,53 @@ public final class ClassicGameTests {
         for(int x=0;x<7;x++)for(int z=-1;z<=1;z++){level.setBlock(route.offset(x,-1,z),Blocks.STONE.defaultBlockState(),2|16|32);for(int y=0;y<3;y++)level.setBlock(route.offset(x,y,z),z==0?Blocks.AIR.defaultBlockState():Content.RESTRICT.get().defaultBlockState(),2|16|32);}
         var doorway=route.offset(3,0,0);var closed=Blocks.OAK_DOOR.defaultBlockState().setValue(net.minecraft.world.level.block.DoorBlock.HALF,net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER);
         level.setBlock(doorway,closed,2|16|32);level.setBlock(doorway.above(),closed.setValue(net.minecraft.world.level.block.DoorBlock.HALF,net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER),2|16|32);
+        for(var hand:net.minecraft.world.InteractionHand.values())for(var half:List.of(doorway,doorway.above())){
+            var click=new net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock(player,hand,half,new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(half),net.minecraft.core.Direction.NORTH,half,false));
+            MinecraftForge.EVENT_BUS.post(click);helper.assertTrue(click.isCanceled()&&click.getUseBlock()==net.minecraftforge.eventbus.api.Event.Result.DENY,"Players cannot open either door half with either hand during a match");
+        }
         zombie.moveTo(route.getX()+.5,route.getY(),route.getZ()+.5,0,0);zombie.setOnGround(true);var path=zombie.getNavigation().createPath(route.offset(6,0,0),0);helper.assertTrue(path!=null&&path.canReach(),"Closed vanilla door remains in enemy navigation routes");
+        helper.assertTrue(WaveManager.spawnInterval(1)>WaveManager.spawnInterval(8)&&WaveManager.breakTicks(level)>=401,"Early waves spawn slowly and the break covers the complete transition sound");
+        helper.assertTrue(Content.RESTRICT.get().defaultBlockState().getLightBlock(level,origin)==0&&Content.RESTRICT.get().defaultBlockState().getShadeBrightness(level,origin)==1,"Restrict does not shade or block light");
+        var shotStart=new net.minecraft.world.phys.Vec3(doorway.getX()+.5,doorway.getY()+1.2,doorway.getZ()-1);
+        var shotEnd=shotStart.add(0,0,3);
+        helper.assertTrue(GunItem.bulletTrace(level,shotStart,shotEnd,player).getType()==net.minecraft.world.phys.HitResult.Type.MISS,"Bullets traverse closed vanilla defenses");
+        level.setBlock(doorway,Content.BARRICADE.get().defaultBlockState(),2|16|32);level.setBlock(doorway.above(),Content.BARRICADE.get().defaultBlockState().setValue(DoorBlock.HALF,net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER),2|16|32);
+        helper.assertTrue(GunItem.bulletTrace(level,shotStart,shotEnd,player).getType()==net.minecraft.world.phys.HitResult.Type.MISS,"Bullets traverse intact barricades");
+        zombie.setPos(player.getEyePosition());level.addFreshEntity(zombie);var point=player.getEyePosition().add(0,.1,0);
+        helper.assertTrue(GunItem.closestEnemy(level,player,point,point.add(0,0,4))!=null,"An enemy enclosing the ray origin is still hit");
+        zombie.discard();
+        var ownedDrop=new ItemEntity(level,0,0,0,new ItemStack(Items.ROTTEN_FLESH));ownedDrop.getPersistentData().putUUID("ClassicKillOwner",player.getUUID());
+        helper.assertTrue(Loadout.canCollect(player,ownedDrop)&&!Loadout.canCollect(near,ownedDrop),"Only the killer can collect their visible flesh drop");
+        var captured=ClassicMap.get(level);captured.remember(level,doorway);captured.remember(level,doorway.above());
+        level.setBlock(doorway,Content.BROKEN_DOOR.get().defaultBlockState(),2|16|32);level.setBlock(doorway.above(),Content.BROKEN_DOOR.get().defaultBlockState(),2|16|32);
+        for(int z=-3;z<0;z++)for(int y=0;y<3;y++)level.setBlock(doorway.offset(0,y,z),Blocks.AIR.defaultBlockState(),2|16|32);
+        player.setPos(doorway.getX()+.5,doorway.getY(),doorway.getZ()-2);player.setYRot(0);player.setXRot(10);Interaction.use(player,false);
+        helper.assertTrue(Interaction.holding(player),"Holding F targets the invisible door: target="+Interaction.target(player)+", eye="+player.getEyePosition()+", look="+player.getLookAngle()+", playing="+Loadout.playing(player));
+        long time=level.getGameTime();
+        for(int step=1;step<=15;step++){((net.minecraft.world.level.storage.ServerLevelData)level.getLevelData()).setGameTime(time+step*4);Interaction.use(player,true);if(step==7)helper.assertTrue(Interaction.progress(player)>400,"Door rebuild progress is transmitted throughout the hold");Interaction.tick(player);}
+        helper.assertTrue(!level.getBlockState(doorway).is(Content.BROKEN_DOOR.get()),"A sixty-tick hold repairs the broken door");Interaction.release(player);
         match.active=false;match.participants.clear();
+        var obstacle=origin.offset(0,0,6);
+        for(var pos:List.of(obstacle,obstacle.above(),obstacle.east(),obstacle.east(3)))level.setBlockAndUpdate(pos,Content.OBSTACLE.get().defaultBlockState());
+        helper.assertTrue(ShopBlock.connected(level,obstacle).size()==3,"Obstacle groups include only connected obstacle blocks");
+        player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);player.setPos(obstacle.getX(),obstacle.getY(),obstacle.getZ());player.getInventory().setItem(0,GunItem.stack("pistol"));level.getServer().getPlayerList().getOps().add(new net.minecraft.server.players.ServerOpListEntry(player.getGameProfile(),2,false));
+        var menu=new ShopMenu(1,player.getInventory(),obstacle,true,10,"",0,ItemStack.EMPTY);
+        helper.assertTrue(menu.stillValid(player),"Mapper can configure shop: creative="+player.isCreative()+", op="+player.hasPermissions(2)+", distance="+player.distanceToSqr(obstacle.getX()+.5,obstacle.getY()+.5,obstacle.getZ()+.5)+", entity="+level.getBlockEntity(obstacle));
+        menu.clicked(28,0,net.minecraft.world.inventory.ClickType.PICKUP,player);
+        helper.assertTrue(menu.selected().is(Content.GUNS.get("pistol").get())&&player.getInventory().getItem(0).is(Content.GUNS.get("pistol").get()),"Creative weapon slot copies the selected inventory item");
+        var map=ClassicMap.get(level);map.positions("player").add(origin.above(3));map.positions("zombie").add(origin.east(8));
+        var doubles=new HashSet<BlockPos>();
+        for(int box=0;box<3;box++){var root=origin.offset(box*3,0,9);var left=Blocks.CHEST.defaultBlockState().setValue(ChestBlock.TYPE,net.minecraft.world.level.block.state.properties.ChestType.LEFT);var other=root.relative(ChestBlock.getConnectedDirection(left));level.setBlock(root,left,2|16|32);level.setBlock(other,left.setValue(ChestBlock.TYPE,net.minecraft.world.level.block.state.properties.ChestType.RIGHT),2|16|32);doubles.add(MysteryBox.canonical(level,root));}
+        level.players().add(player);
+        try{
+            match.start();helper.assertTrue(match.active&&match.intermission==100,"Starting a configured match creates its restoration snapshot and enters countdown");
+            helper.assertTrue(doubles.contains(MysteryBox.activePosition(level)),"A placed double chest becomes an active mystery box automatically");
+            level.setBlockAndUpdate(solid,Blocks.DIAMOND_BLOCK.defaultBlockState());match.stop();
+            helper.assertTrue(!match.active&&level.getBlockState(solid).is(Blocks.GOLD_BLOCK),"Stopping a started match restores the map in place");
+        }finally{level.players().remove(player);if(match.active)match.stop();}
+        var detached=new net.minecraft.world.level.chunk.LevelChunk(level,new net.minecraft.world.level.ChunkPos(solid));detached.setBlockState(solid,Blocks.CHEST.defaultBlockState(),false);var detachedChest=new ChestBlockEntity(solid,Blocks.CHEST.defaultBlockState());detached.setBlockEntity(detachedChest);detachedChest.setItem(0,new ItemStack(Items.EMERALD,2));
+        var cleanMap=ClassicMap.get(level);cleanMap.restore.remove(solid);cleanMap.remember(detached,solid);
+        helper.assertTrue(cleanMap.restore.get(solid).getCompound("state").getString("Name").equals("minecraft:chest"),"Chunk-load snapshot reads the supplied chunk without requesting its unfinished future");cleanMap.restore.remove(solid);
         helper.succeed();
     }
 }
