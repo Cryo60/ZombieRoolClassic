@@ -32,7 +32,7 @@ public final class Defense {
     public static final class BrokenDoor extends Block {
         public BrokenDoor(){super(BlockBehaviour.Properties.of().strength(-1,3600000).noOcclusion().isViewBlocking((s,l,p)->false));}
         @Override public RenderShape getRenderShape(BlockState s){return RenderShape.INVISIBLE;}
-        @Override public VoxelShape getCollisionShape(BlockState s,BlockGetter l,BlockPos p,CollisionContext c){return c instanceof EntityCollisionContext e&&e.getEntity() instanceof Player player&&!player.isSpectator()?Shapes.block():Shapes.empty();}
+        @Override public VoxelShape getCollisionShape(BlockState s,BlockGetter l,BlockPos p,CollisionContext c){return c instanceof EntityCollisionContext e&&e.getEntity() instanceof Player player&&!player.isSpectator()&&!player.isCreative()?Shapes.block():Shapes.empty();}
         @Override public BlockPathTypes getBlockPathType(BlockState s,BlockGetter l,BlockPos p,Mob mob){return BlockPathTypes.WALKABLE;}
         @Override public boolean isPathfindable(BlockState s,BlockGetter l,BlockPos p,PathComputationType type){return true;}
     }

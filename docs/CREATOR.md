@@ -2,7 +2,7 @@
 
 ## Démarrage
 
-1. Ouvrir un monde créatif et l'onglet ZombieRool Classic.
+1. Ouvrir un monde créatif et appuyer sur V pour le catalogue Classic (ou K → Catalogue créatif Classic). Recherche, catégories et pagination sont indépendantes des onglets Legacy4J.
 2. Poser les Player Spawners avec un espace libre au-dessus et un sol praticable.
 3. Poser les spawners de zombies et de spiders. Une case libre au-dessus de chaque marqueur est nécessaire.
 4. Construire les couloirs et placer Restrict pour former des murs invisibles. Il bloque les joueurs en survie et les ennemis. Aucun graphe de blocs Path n'est nécessaire.
@@ -75,14 +75,18 @@ Clic droit créatif sur un spawner pour ses canaux, ou viser le marqueur et util
 
 Le canal de départ 0 est actif dès le début ; les canaux positifs attendent leur déverrouillage par achat. Un canal d'arrêt positif désactive le spawner une fois déverrouillé. Les achats d'obstacles déverrouillent leurs canaux. Tout est remis à zéro entre les parties.
 
+L'éditeur enregistre les canaux sur le spawner qui a été ouvert, même si le joueur tourne la tête pendant l'édition. Au départ, au moins un spawner ennemi doit être actif ; si tous les points joueurs sont verrouillés, ils servent de repli sans déverrouiller leurs canaux ennemis. Le démarrage recense les marqueurs des chunks chargés pour corriger un ancien index incomplet.
+
 La Barricaded Door utilise deux moitiés, stages 5 à 0 synchronisés et lien entre deux barricades alignées. Le zombie arrache une planche après 60 ticks au contact. À zéro, les ennemis passent mais les joueurs restent bloqués, comme dans ZR. Maintenir F répare une planche par seconde. Maj + clic droit créatif main vide bascule l'ouverture permanente. Les portes vanilla détruites laissent deux blocs invisibles et se restaurent après 60 ticks de F maintenu. Relâcher, s'éloigner ou changer de cible annule la progression.
 
 ## Mystery Box, munitions et grenades
 
-Les doubles coffres des chunks chargés sont détectés automatiquement au démarrage. Un seul devient actif : son nom flotte au-dessus et des particules le signalent. `/zrc box` permet aussi d'enregistrer un emplacement situé plus loin. La récompense est décidée avant le roulement de trois secondes, puis réservée dix secondes à l'acheteur ; F la prend. Après expiration, elle disparaît sans remboursement.
+Les doubles coffres des chunks chargés sont détectés automatiquement au démarrage. Un seul devient actif et reste un coffre ; les autres sont remplacés par du bois d'épicéa écorcé pendant la partie. Leurs états et inventaires sont restaurés à la fin. Les particules signalent le coffre actif. `/zrc box` permet aussi d'enregistrer un emplacement situé plus loin. L'aperçu utilise un Item Display centré sur les deux blocs et légèrement au-dessus, sans armor stand. La récompense est décidée avant le roulement de trois secondes, puis réservée dix secondes à l'acheteur ; F la prend. Après expiration, elle disparaît sans remboursement.
 
 Viser une interaction affiche le prompt et son coût. Maintenir F pendant une seconde valide l'achat au mur, l'obstacle ou le Pack-a-Punch ; relâcher ou détourner le regard annule la progression. Une réparation de porte vanilla dure trois secondes. La Mystery Box utilise un appui simple. Le Pack-a-Punch nécessite un signal redstone. Posséder déjà l'arme d'un mur transforme l'achat en recharge complète au même prix. Pour une arme améliorée, le supplément vaut le prix Pack-a-Punch de la map. Une nouvelle arme remplace celle sélectionnée si les deux slots sont occupés.
 
 Les munitions des guns sont virtuelles : chargeur de base × 6 en réserve. G lance une grenade ; quatre au départ, quatre maximum, une rendue par manche. Les grenades infligent 16 dégâts + 25 % de vie maximale, atténués avec la distance ; elles blessent le lanceur mais jamais ses coéquipiers.
 
 L'ouverture du texture kit n'envoie que les métadonnées, sans rechargement des ressources. Modifier effectivement une image ou son opacité recharge les ressources pour afficher le résultat.
+
+Un clic droit créatif sur un buyable avec un bloc en main applique uniquement le mimic. Main vide ouvre les réglages. Les fences, vitres fines et barreaux mimics se connectent aux voisins affichés. En créatif, portes vanilla, barricades et obstacles achetables sont traversables.

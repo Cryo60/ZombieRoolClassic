@@ -20,6 +20,7 @@ public class LegacyMenus extends PanelVListScreen {
         renderableVList.addRenderable(Button.builder(Component.literal("Démarrer une partie"),b->{command("zrc start");Minecraft.getInstance().setScreen(null);}).build());
         renderableVList.addRenderable(Button.builder(Component.literal("Terminer et restaurer la map"),b->{command("zrc stop");Minecraft.getInstance().setScreen(null);}).build());
         renderableVList.addRenderable(Button.builder(Component.literal("Texture kit"),b->Network.kit("open",0,"",new byte[0])).build());
+        renderableVList.addRenderable(Button.builder(Component.literal("Catalogue créatif Classic"),b->ClassicCatalog.open(this)).build());
         renderableVList.addRenderable(Button.builder(Component.literal("Brouillard blanc : 8 → 64"),b->command("zrc fog 8 64")).build());
         renderableVList.addRenderable(Button.builder(Component.literal("Désactiver le brouillard"),b->command("zrc fog off")).build());
         renderableVList.addRenderable(Button.builder(Component.literal("Recharger les packs et scripts"),b->command("zrc reload")).build());
@@ -32,7 +33,7 @@ public class LegacyMenus extends PanelVListScreen {
     public static final class Spawner extends PanelBackgroundScreen {
         private final String settings;
         public Spawner(Screen parent,String settings){super(parent,s->Panel.centered(s,()->300,()->190),Component.literal("Canaux du spawner"));this.settings=settings;}
-        @Override protected void init(){super.init();String[] parts=settings.split(":",-1);int x=panel.x+12,y=panel.y+30,w=panel.width-24;var start=new EditBox(font,x,y,w,20,Component.literal("Canaux de départ"));start.setValue(parts.length>1?parts[1]:"0");start.setMaxLength(128);addRenderableWidget(start);var stop=new EditBox(font,x,y+48,w,20,Component.literal("Canaux d'arrêt"));stop.setValue(parts.length>2?parts[2]:"0");stop.setMaxLength(128);addRenderableWidget(stop);addRenderableWidget(Button.builder(Component.literal("Enregistrer"),b->{command("zrc spawner \""+start.getValue()+"\" \""+stop.getValue()+"\"");onClose();}).bounds(x,y+87,w,20).build());}
+        @Override protected void init(){super.init();String[] parts=settings.split(":",-1);int x=panel.x+12,y=panel.y+30,w=panel.width-24;var start=new EditBox(font,x,y,w,20,Component.literal("Canaux de départ"));start.setValue(parts.length>4?parts[4]:"0");start.setMaxLength(128);addRenderableWidget(start);var stop=new EditBox(font,x,y+48,w,20,Component.literal("Canaux d'arrêt"));stop.setValue(parts.length>5?parts[5]:"0");stop.setMaxLength(128);addRenderableWidget(stop);addRenderableWidget(Button.builder(Component.literal("Enregistrer"),b->{Network.spawner(new net.minecraft.core.BlockPos(Integer.parseInt(parts[1]),Integer.parseInt(parts[2]),Integer.parseInt(parts[3])),start.getValue(),stop.getValue());onClose();}).bounds(x,y+87,w,20).build());}
         @Override public void render(GuiGraphics g,int mx,int my,float t){super.render(g,mx,my,t);g.drawString(font,"Départ (0 = actif dès le début)",panel.x+12,panel.y+16,0xFFFFFF);g.drawString(font,"Arrêt (0 = aucun)",panel.x+12,panel.y+62,0xFFFFFF);}
         @Override public boolean isPauseScreen(){return false;}
     }

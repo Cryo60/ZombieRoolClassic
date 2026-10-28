@@ -1,5 +1,6 @@
 """Prepare code-native models and copy the author's local PNGs; textures stay outside Git."""
 import argparse
+import copy
 import json
 import re
 import shutil
@@ -64,8 +65,14 @@ def main():
                 uv=[0,0,16,16]
                 elements=[{"from":[0,0,7],"to":[16,16,9],"faces":{face:{"texture":"#all","uv":uv} for face in ("north","south","east","west","up","down")}}]
             write(ASSETS/f"models/block/{name}.json",{"textures":{"all":texture,"particle":"minecraft:block/oak_planks"},"elements":elements,"render_type":"minecraft:cutout"})
+            mirrored=copy.deepcopy(elements)
+            for element in mirrored:
+                for face in element["faces"].values():
+                    u0,v0,u1,v1=face["uv"];face["uv"]=[u1,v0,u0,v1]
+            write(ASSETS/f"models/block/{name}_right.json",{"textures":{"all":texture,"particle":"minecraft:block/oak_planks"},"elements":mirrored,"render_type":"minecraft:cutout"})
             for facing,angle in {"north":0,"east":90,"south":180,"west":270}.items():
-                variants[f"facing={facing},half={half},stage={stage}"]={"model":f"zombierool_classic:block/{name}","y":angle}
+                for hinge in ("left","right"):
+                    variants[f"facing={facing},half={half},hinge={hinge},stage={stage}"]={"model":f"zombierool_classic:block/{name}"+("_right" if hinge=="right" else ""),"y":angle}
     write(ASSETS/"blockstates/barricaded_door.json",{"variants":variants})
     item("barricaded_door","zombierool_classic:block/lower_door")
     write(ASSETS/"blockstates/broken_door.json",{"variants":{"":{"model":"zombierool_classic:block/broken_door"}}})
@@ -182,7 +189,7 @@ def main():
     for tag, shape in [("fences", "fence"), ("wooden_fences", "fence"), ("walls", "wall"), ("slabs", "slab"), ("stairs", "stairs")]:
         write(DATA / f"minecraft/tags/blocks/{tag}.json", {"replace": False, "values": [f"zombierool_classic:texture_{i}_{shape}" for i in range(32)]})
     en = {f"item.zombierool_classic.{g}": g.replace("_", " ").title() for g in guns}
-    en.update({"key.zombierool_classic.reload": "Reload", "key.zombierool_classic.menu": "Classic menu", "key.categories.zombierool_classic": "ZombieRool Classic", "item.zombierool_classic.texture_kit": "Texture Kit"})
+    en.update({"key.zombierool_classic.catalog": "Classic creative catalogue", "key.zombierool_classic.reload": "Reload", "key.zombierool_classic.menu": "Classic menu", "key.categories.zombierool_classic": "ZombieRool Classic", "item.zombierool_classic.texture_kit": "Texture Kit"})
     for shape in ("", "_stairs", "_slab", "_fence", "_wall", "_pane", "_door", "_head"):
         en.update({f"block.zombierool_classic.texture_{i}{shape}": f"Texture {i + 1}{shape.replace('_', ' ')}" for i in range(32)})
     for i in range(32):
@@ -192,7 +199,7 @@ def main():
         en[f"block.zombierool_classic.{name}"] = name.replace("_", " ").title()
     write(ASSETS / "lang/en_us.json", en)
     fr = dict(en)
-    fr.update({"key.zombierool_classic.reload": "Recharger", "key.zombierool_classic.menu": "Menu Classic", "item.zombierool_classic.texture_kit": "Kit de textures"})
+    fr.update({"key.zombierool_classic.catalog": "Catalogue creatif Classic", "key.zombierool_classic.reload": "Recharger", "key.zombierool_classic.menu": "Menu Classic", "item.zombierool_classic.texture_kit": "Kit de textures"})
     write(ASSETS / "lang/fr_fr.json", fr)
     for locale in ("fr_fr","en_us"):
         path=ASSETS/f"lang/{locale}.json";values=json.loads(path.read_text(encoding="utf-8"));values.update({"key.zombierool_classic.interact":"Interagir / réparer","key.zombierool_classic.grenade":"Lancer une grenade","block.zombierool_classic.barricaded_door":"Barricaded Door"});write(path,values)

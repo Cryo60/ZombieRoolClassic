@@ -23,6 +23,7 @@ public final class ShopBlock extends BaseEntityBlock {
     @Override public RenderShape getRenderShape(BlockState state) { return RenderShape.ENTITYBLOCK_ANIMATED; }
     @Override public int getLightBlock(BlockState state,net.minecraft.world.level.BlockGetter level,BlockPos pos){return 0;}
     @Override public float getShadeBrightness(BlockState state,net.minecraft.world.level.BlockGetter level,BlockPos pos){return 1;}
+    @Override public net.minecraft.world.phys.shapes.VoxelShape getCollisionShape(BlockState state,net.minecraft.world.level.BlockGetter level,BlockPos pos,net.minecraft.world.phys.shapes.CollisionContext context){if(!weapon&&context instanceof net.minecraft.world.phys.shapes.EntityCollisionContext hit&&hit.getEntity() instanceof Player p&&(p.isCreative()||p.isSpectator()))return net.minecraft.world.phys.shapes.Shapes.empty();return super.getCollisionShape(state,level,pos,context);}
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new Data(pos, state); }
     @Override public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (level.isClientSide) return InteractionResult.SUCCESS;
@@ -31,7 +32,7 @@ public final class ShopBlock extends BaseEntityBlock {
             if (weapon && !p.getMainHandItem().isEmpty() && !(p.getMainHandItem().getItem() instanceof BlockItem)) {
                 shop.item = p.getMainHandItem().copyWithCount(1); shop.setChanged();
             }
-            if(p.getMainHandItem().getItem() instanceof BlockItem block&&block.getBlock()!=this){shop.mimic=block.getBlock().defaultBlockState();shop.setChanged();level.sendBlockUpdated(pos,state,state,3);}
+            if(p.getMainHandItem().getItem() instanceof BlockItem block){if(block.getBlock()!=this){shop.mimic=block.getBlock().defaultBlockState();shop.setChanged();level.sendBlockUpdated(pos,state,state,3);level.updateNeighborsAt(pos,this);}return InteractionResult.CONSUME;}
             net.minecraftforge.network.NetworkHooks.openScreen(p,new SimpleMenuProvider((id,inv,viewer)->new ShopMenu(id,inv,pos,weapon,shop.price,shop.channels,shop.redstoneMode,shop.item),Component.literal(weapon?"Arme murale":"Obstacle achetable")),buffer->{buffer.writeBlockPos(pos);buffer.writeBoolean(weapon);buffer.writeVarInt(shop.price);buffer.writeUtf(shop.channels,128);buffer.writeVarInt(shop.redstoneMode);buffer.writeItem(shop.item);});
             return InteractionResult.CONSUME;
         }

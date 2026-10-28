@@ -12,7 +12,7 @@ import java.util.*;
 import java.util.function.Supplier;
 
 public final class Network {
-    private static final String VERSION = "4";
+    private static final String VERSION = "5";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(new ResourceLocation(Content.ID, "classic"), () -> VERSION, VERSION::equals, VERSION::equals);
     private static final Gson GSON = new Gson();
     public record Reload() {}
@@ -26,7 +26,10 @@ public final class Network {
     public record Menu(String kind) {}
     public record KitMetadata(String json){}
     public record ShopSettings(int container,net.minecraft.core.BlockPos pos,int price,String channels,int redstone){}
+    public record SpawnerSettings(net.minecraft.core.BlockPos pos,String start,String stop){}
+    public record CatalogItem(String id,int count){}
     public static void register() {
+        registerCreatorPackets();
         CHANNEL.registerMessage(0, Reload.class, (p,b) -> {}, b -> new Reload(), (p,c) -> {
             var context = c.get(); context.enqueueWork(() -> { var player = context.getSender(); if (player != null && !player.isSpectator()) GunItem.reload(player); }); context.setPacketHandled(true);
         }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
@@ -54,10 +57,20 @@ public final class Network {
             });ctx.setPacketHandled(true);
         },Optional.of(NetworkDirection.PLAY_TO_SERVER));
     }
+    private static void registerCreatorPackets(){
+        CHANNEL.registerMessage(11,SpawnerSettings.class,(p,b)->{b.writeBlockPos(p.pos);b.writeUtf(p.start,128);b.writeUtf(p.stop,128);},b->new SpawnerSettings(b.readBlockPos(),b.readUtf(128),b.readUtf(128)),(p,c)->{
+            var context=c.get();context.enqueueWork(()->{var player=context.getSender();if(player==null||!player.isCreative()||!player.hasPermissions(2)||Match.get(player.serverLevel()).active||player.distanceToSqr(p.pos.getX()+.5,p.pos.getY()+.5,p.pos.getZ()+.5)>64||!(player.level().getBlockState(p.pos).getBlock() instanceof MarkerBlock))return;try{Channels.configure(player.serverLevel(),p.pos,p.start,p.stop);}catch(IllegalArgumentException ex){Match.tell(player,"Canaux invalides : "+ex.getMessage());}});context.setPacketHandled(true);
+        },Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(12,CatalogItem.class,(p,b)->{b.writeUtf(p.id,128);b.writeVarInt(p.count);},b->new CatalogItem(b.readUtf(128),b.readVarInt()),(p,c)->{
+            var context=c.get();context.enqueueWork(()->{var player=context.getSender();if(player==null||!player.isCreative()||Match.get(player.serverLevel()).active)return;var id=ResourceLocation.tryParse(p.id);if(id==null||!id.getNamespace().equals(Content.ID))return;var item=net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(id);if(item==null||item==net.minecraft.world.item.Items.AIR)return;var stack=new net.minecraft.world.item.ItemStack(item,Math.max(1,Math.min(p.count,item.getMaxStackSize())));GunItem.prepare(player.serverLevel(),stack);player.getInventory().add(stack);player.inventoryMenu.broadcastChanges();});context.setPacketHandled(true);
+        },Optional.of(NetworkDirection.PLAY_TO_SERVER));
+    }
     private static void client(Supplier<net.minecraftforge.network.NetworkEvent.Context> supplier, Runnable work) {
         var context = supplier.get(); context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> work)); context.setPacketHandled(true);
     }
     public static void reload() { CHANNEL.sendToServer(new Reload()); }
+    public static void spawner(net.minecraft.core.BlockPos pos,String start,String stop){CHANNEL.sendToServer(new SpawnerSettings(pos,start,stop));}
+    public static void catalog(String id,int count){CHANNEL.sendToServer(new CatalogItem(id,count));}
     public static void fire(){CHANNEL.sendToServer(new Fire());}
     public static void action(int kind){CHANNEL.sendToServer(new Action(kind));}
     public static void shop(int container,net.minecraft.core.BlockPos pos,int price,String channels,int redstone){CHANNEL.sendToServer(new ShopSettings(container,pos,price,channels,redstone));}

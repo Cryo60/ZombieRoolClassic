@@ -5,6 +5,7 @@ Mod autonome Minecraft **1.20.1 / Forge 47.4.10 / Java 17**. Legacy4J **1.8.6 LT
 ## Jouer et créer
 
 - **K** : menu Classic, avec les panneaux et la navigation natifs de Legacy4J.
+- **V** : catalogue créatif Classic indépendant (armes, création, texture kit, recherche et pages). Il est aussi accessible depuis K et le bouton « Classic » de l'inventaire créatif. Clic pour un item, Maj + clic pour une pile.
 - **R** : recharger ; rechargement automatique à zéro. Réserve virtuelle = chargeur de base × 6.
 - **F** : acheter, récupérer l'arme tirée par la Mystery Box, améliorer ou réparer (maintenir).
 - **G** : grenade. Quatre au départ, maximum quatre ; une récupérée à chaque manche.
@@ -31,7 +32,7 @@ Le **Texture Kit** offre 32 slots, des dossiers, les presets des décors ZombieR
 
 Les sprites du Bureau sont intégrés localement pour Pistol, Assault Rifle, Heavy Rifle, Light Rifle, Sniper Rifle, Rocket Launcher et Grenade. Les sons de tir Minecraft sont provisoires. Les PNG des packs de guns doivent mesurer **exactement 16×16** ; cette limite ne concerne pas le texture kit.
 
-L'onglet créatif est enregistré dans Forge et dans le catalogue natif Legacy4J. La musique vanilla est remplacée par `zombie_soundtrack` en boucle dans le monde, jamais dans le menu. Les sons fournis pour les achats, le début de partie, les explosions et les tirs améliorés sont intégrés.
+Le catalogue créatif Classic fonctionne sans le système d'onglets de Legacy4J. La musique vanilla est remplacée par `zombie_soundtrack` en boucle dans le monde, jamais dans le menu. Les sons fournis pour les achats, le début de partie, les explosions et les tirs améliorés sont intégrés.
 
 [Guide de création](docs/CREATOR.md) · [API Java, Lua et guns](docs/API.md) · [Exemples](examples/)
 

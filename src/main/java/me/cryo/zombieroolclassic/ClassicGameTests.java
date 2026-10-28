@@ -149,19 +149,39 @@ public final class ClassicGameTests {
         for(var pos:List.of(obstacle,obstacle.above(),obstacle.east(),obstacle.east(3)))level.setBlockAndUpdate(pos,Content.OBSTACLE.get().defaultBlockState());
         helper.assertTrue(ShopBlock.connected(level,obstacle).size()==3,"Obstacle groups include only connected obstacle blocks");
         player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);player.setPos(obstacle.getX(),obstacle.getY(),obstacle.getZ());player.getInventory().setItem(0,GunItem.stack("pistol"));level.getServer().getPlayerList().getOps().add(new net.minecraft.server.players.ServerOpListEntry(player.getGameProfile(),2,false));
+        helper.assertTrue(Content.RESTRICT.get().defaultBlockState().getShape(level,obstacle,CollisionContext.empty()).bounds()!=null,"Particle engine can safely query technical block bounds");
+        helper.assertTrue(Content.RESTRICT.get().defaultBlockState().getShape(level,obstacle,CollisionContext.of(near)).isEmpty(),"Technical markers stay unselectable for adventure players");
+        helper.assertTrue(Blocks.OAK_DOOR.defaultBlockState().getCollisionShape(level,obstacle,CollisionContext.of(player)).isEmpty(),"Creative player traverses vanilla doors");
+        helper.assertTrue(Content.BARRICADE.get().defaultBlockState().getCollisionShape(level,obstacle,CollisionContext.of(player)).isEmpty()&&Content.BROKEN_DOOR.get().defaultBlockState().getCollisionShape(level,obstacle,CollisionContext.of(player)).isEmpty(),"Creative player traverses both defense door types");
+        helper.assertTrue(Content.OBSTACLE.get().defaultBlockState().getCollisionShape(level,obstacle,CollisionContext.of(player)).isEmpty(),"Creative player traverses buyable obstacles");
+        var shopData=(ShopBlock.Data)level.getBlockEntity(obstacle);var nextData=(ShopBlock.Data)level.getBlockEntity(obstacle.east());
+        for(var material:List.of(Blocks.OAK_FENCE,Blocks.GLASS_PANE,Blocks.IRON_BARS)){
+            shopData.mimic=material.defaultBlockState();nextData.mimic=material.defaultBlockState();
+            helper.assertTrue(Mimics.connected(level,obstacle,shopData.mimic).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.EAST)&&Mimics.connected(level,obstacle.east(),nextData.mimic).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WEST),"Mimic fence, pane and iron bar connections are mutual");
+        }
+        var previousMenu=player.containerMenu;player.getInventory().setItem(0,new ItemStack(Blocks.BRICKS));
+        ((ShopBlock)Content.OBSTACLE.get()).use(shopData.getBlockState(),level,obstacle,player,net.minecraft.world.InteractionHand.MAIN_HAND,new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(obstacle),net.minecraft.core.Direction.NORTH,obstacle,false));
+        helper.assertTrue(shopData.mimic.is(Blocks.BRICKS)&&player.containerMenu==previousMenu,"Applying a mimic block does not open its configuration interface");player.getInventory().setItem(0,GunItem.stack("pistol"));
         var menu=new ShopMenu(1,player.getInventory(),obstacle,true,10,"",0,ItemStack.EMPTY);
         helper.assertTrue(menu.stillValid(player),"Mapper can configure shop: creative="+player.isCreative()+", op="+player.hasPermissions(2)+", distance="+player.distanceToSqr(obstacle.getX()+.5,obstacle.getY()+.5,obstacle.getZ()+.5)+", entity="+level.getBlockEntity(obstacle));
         menu.clicked(28,0,net.minecraft.world.inventory.ClickType.PICKUP,player);
         helper.assertTrue(menu.selected().is(Content.GUNS.get("pistol").get())&&player.getInventory().getItem(0).is(Content.GUNS.get("pistol").get()),"Creative weapon slot copies the selected inventory item");
-        var map=ClassicMap.get(level);map.positions("player").add(origin.above(3));map.positions("zombie").add(origin.east(8));
+        var map=ClassicMap.get(level);level.setBlockAndUpdate(origin.above(3),Content.PLAYER_SPAWNER.get().defaultBlockState());level.setBlockAndUpdate(origin.east(8),Content.ZOMBIE_SPAWNER.get().defaultBlockState());Channels.configure(level,origin.above(3),"1","0");map.markers.clear();
         var doubles=new HashSet<BlockPos>();
         for(int box=0;box<3;box++){var root=origin.offset(box*3,0,9);var left=Blocks.CHEST.defaultBlockState().setValue(ChestBlock.TYPE,net.minecraft.world.level.block.state.properties.ChestType.LEFT);var other=root.relative(ChestBlock.getConnectedDirection(left));level.setBlock(root,left,2|16|32);level.setBlock(other,left.setValue(ChestBlock.TYPE,net.minecraft.world.level.block.state.properties.ChestType.RIGHT),2|16|32);doubles.add(MysteryBox.canonical(level,root));}
         level.players().add(player);
         try{
             match.start();helper.assertTrue(match.active&&match.intermission==100,"Starting a configured match creates its restoration snapshot and enters countdown");
             helper.assertTrue(doubles.contains(MysteryBox.activePosition(level)),"A placed double chest becomes an active mystery box automatically");
+            helper.assertTrue(map.positions("player").contains(origin.above(3))&&match.active,"Start repairs a stale marker index and permits a gated player anchor with active enemies");
+            int inactive=0;for(var root:doubles)if(!root.equals(MysteryBox.activePosition(level))){helper.assertTrue(level.getBlockState(root).is(Blocks.STRIPPED_SPRUCE_WOOD),"Inactive mystery boxes use stripped spruce wood");inactive++;}helper.assertTrue(inactive==2,"Exactly two of three mystery boxes are masked");
+            Loadout.credit(player,100);MysteryBox.interact(player,MysteryBox.activePosition(level));var center=MysteryBox.displayCenter(level);
+            var previews=level.getEntitiesOfClass(net.minecraft.world.entity.Display.ItemDisplay.class,new net.minecraft.world.phys.AABB(center,center).inflate(2));
+            helper.assertTrue(previews.size()==1&&previews.get(0).position().distanceToSqr(center)<.00001,"Mystery preview is an item display at the center above the double chest");
+            helper.assertTrue(level.getEntitiesOfClass(net.minecraft.world.entity.decoration.ArmorStand.class,new net.minecraft.world.phys.AABB(center,center).inflate(3)).isEmpty(),"Mystery box creates no armor stands");
             level.setBlockAndUpdate(solid,Blocks.DIAMOND_BLOCK.defaultBlockState());match.stop();
             helper.assertTrue(!match.active&&level.getBlockState(solid).is(Blocks.GOLD_BLOCK),"Stopping a started match restores the map in place");
+            for(var root:doubles)helper.assertTrue(level.getBlockState(root).is(Blocks.CHEST),"Inactive chests are restored after the match");
         }finally{level.players().remove(player);if(match.active)match.stop();}
         var detached=new net.minecraft.world.level.chunk.LevelChunk(level,new net.minecraft.world.level.ChunkPos(solid));detached.setBlockState(solid,Blocks.CHEST.defaultBlockState(),false);var detachedChest=new ChestBlockEntity(solid,Blocks.CHEST.defaultBlockState());detached.setBlockEntity(detachedChest);detachedChest.setItem(0,new ItemStack(Items.EMERALD,2));
         var cleanMap=ClassicMap.get(level);cleanMap.restore.remove(solid);cleanMap.remember(detached,solid);

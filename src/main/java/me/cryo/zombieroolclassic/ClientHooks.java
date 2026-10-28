@@ -25,6 +25,7 @@ import java.util.*;
 public final class ClientHooks {
     private static final KeyMapping RELOAD = new KeyMapping("key.zombierool_classic.reload", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, "key.categories.zombierool_classic");
     private static final KeyMapping MENU = new KeyMapping("key.zombierool_classic.menu",InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_K,"key.categories.zombierool_classic");
+    private static final KeyMapping CATALOG=new KeyMapping("key.zombierool_classic.catalog",InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_V,"key.categories.zombierool_classic");
     private static final KeyMapping INTERACT=new KeyMapping("key.zombierool_classic.interact",net.minecraftforge.client.settings.KeyConflictContext.IN_GAME,InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_F,"key.categories.zombierool_classic");
     private static final KeyMapping GRENADE=new KeyMapping("key.zombierool_classic.grenade",net.minecraftforge.client.settings.KeyConflictContext.IN_GAME,InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_G,"key.categories.zombierool_classic");
     private static boolean wasInteracting;
@@ -83,6 +84,7 @@ public final class ClientHooks {
         if (e.phase != TickEvent.Phase.END) return;
         while (RELOAD.consumeClick()) if (Minecraft.getInstance().player != null) Network.reload();
         while(MENU.consumeClick())if(Minecraft.getInstance().player!=null&&Minecraft.getInstance().level!=null)menu("main");
+        while(CATALOG.consumeClick())ClassicCatalog.open(Minecraft.getInstance().screen);
         var mc=Minecraft.getInstance();
         boolean mapper=mc.player!=null&&mc.player.isCreative()&&!ClientState.active;if(ClientState.showTechnical!=mapper){ClientState.showTechnical=mapper;if(mc.level!=null)mc.levelRenderer.allChanged();}
         boolean down=mc.options.keyAttack.isDown()||(mc.options.keyAttack.getKey().getType()==InputConstants.Type.MOUSE&&GLFW.glfwGetMouseButton(mc.getWindow().getWindow(),mc.options.keyAttack.getKey().getValue())==GLFW.GLFW_PRESS);
@@ -97,8 +99,7 @@ public final class ClientHooks {
     private static void fire(){var mc=Minecraft.getInstance();if(mc.player==null||mc.player.isSpectator()||!(mc.player.getMainHandItem().getItem() instanceof GunItem))return;long now=mc.level.getGameTime();if(now<nextShot)return;nextShot=now+GunItem.spec(mc.level,mc.player.getMainHandItem()).cooldown();Network.fire();mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);}
     @SubscribeEvent public static void attack(InputEvent.InteractionKeyMappingTriggered e){var mc=Minecraft.getInstance();if(e.isAttack()&&mc.player!=null&&mc.player.getMainHandItem().getItem() instanceof GunItem){e.setCanceled(true);e.setSwingHand(false);if(!attackHeld){fire();attackHeld=true;}}}
     @SubscribeEvent public static void music(net.minecraftforge.client.event.sound.PlaySoundEvent e){if(e.getSound()!=null&&e.getSound().getSource()==net.minecraft.sounds.SoundSource.MUSIC&&!e.getSound().getLocation().equals(Content.MUSIC.get().getLocation()))e.setSound(null);}
-    @SubscribeEvent public static void screen(ScreenEvent.Opening e){if(ClientState.active&&(e.getNewScreen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen||e.getNewScreen() instanceof wily.legacy.client.screen.CreativeModeScreen))e.setCanceled(true);else if(e.getNewScreen() instanceof wily.legacy.client.screen.CreativeModeScreen)ensureCreativeTab();}
-    public static void ensureCreativeTab(){try{var id=new ResourceLocation(Content.ID,"classic");var resources=Minecraft.getInstance().getResourceManager();var resource=resources.getResource(new ResourceLocation(Content.ID,"creative_tab_listing.json"));if(resource.isEmpty())return;try(var reader=resource.get().openAsReader()){for(var json:com.google.gson.JsonParser.parseReader(reader).getAsJsonArray()){var decoded=wily.legacy.client.LegacyCreativeTabListing.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE,json);decoded.resultOrPartial(message->com.mojang.logging.LogUtils.getLogger().error("Classic creative tab: {}",message)).ifPresent(tab->wily.legacy.client.LegacyCreativeTabListing.map.put(id,tab));}}}catch(Exception ex){com.mojang.logging.LogUtils.getLogger().error("Classic creative tab registration",ex);}}
+    @SubscribeEvent public static void screen(ScreenEvent.Opening e){if(ClientState.active&&(e.getNewScreen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen||e.getNewScreen() instanceof wily.legacy.client.screen.CreativeModeScreen))e.setCanceled(true);}
     @SubscribeEvent public static void overlay(RenderGuiOverlayEvent.Pre e){if(ClientState.active&&(e.getOverlay().id().equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.FOOD_LEVEL.id())||e.getOverlay().id().equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.ARMOR_LEVEL.id())))e.setCanceled(true);}
     @SubscribeEvent public static void door(net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock e){
         if(ClientState.active && e.getLevel().isClientSide && e.getLevel().getBlockState(e.getPos()).getBlock() instanceof net.minecraft.world.level.block.DoorBlock){
@@ -111,7 +112,6 @@ public final class ClientHooks {
         @Override public void tick(){}
     }
     @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut e) { ClientState.reset();nextShot=0;attackHeld=false; }
-    @SubscribeEvent public static void login(ClientPlayerNetworkEvent.LoggingIn e){ensureCreativeTab();}
     @SubscribeEvent public static void fogColor(ViewportEvent.ComputeFogColor e) {
         if (ClientState.fog && e.getCamera().getFluidInCamera() == FogType.NONE) { e.setRed(1); e.setGreen(1); e.setBlue(1); }
     }
@@ -121,10 +121,11 @@ public final class ClientHooks {
         }
     }
     @SubscribeEvent public static void hud(RenderGuiEvent.Post e) { ClassicHud.draw(e.getGuiGraphics(),INTERACT.getTranslatedKeyMessage()); }
+    @SubscribeEvent public static void creativeButton(ScreenEvent.Init.Post e){var mc=Minecraft.getInstance();if(mc.player!=null&&mc.player.isCreative()&&!ClientState.active&&(e.getScreen() instanceof wily.legacy.client.screen.CreativeModeScreen||e.getScreen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen||e.getScreen() instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen))e.addListener(net.minecraft.client.gui.components.Button.builder(Component.literal("Classic"),b->ClassicCatalog.open(e.getScreen())).bounds(8,8,90,20).build());}
     @Mod.EventBusSubscriber(modid = Content.ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
     public static final class Setup {
-        @SubscribeEvent public static void reloadListener(RegisterClientReloadListenersEvent e){e.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener)resources->{ensureCreativeTab();Minecraft.getInstance().execute(ShopRenderer::clearTextures);});}
-        @SubscribeEvent public static void keys(RegisterKeyMappingsEvent e) { e.register(RELOAD);e.register(MENU);e.register(INTERACT);e.register(GRENADE); }
+        @SubscribeEvent public static void reloadListener(RegisterClientReloadListenersEvent e){e.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener)resources->{Minecraft.getInstance().execute(ShopRenderer::clearTextures);});}
+        @SubscribeEvent public static void keys(RegisterKeyMappingsEvent e) { e.register(RELOAD);e.register(MENU);e.register(CATALOG);e.register(INTERACT);e.register(GRENADE); }
         @SubscribeEvent public static void setup(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent e){e.enqueueWork(()->{
             wily.factoryapi.util.FactoryGuiElement.HOTBAR.modifiedPost().register(ClassicHud::drawLockedSlots);
             wily.factoryapi.util.FactoryGuiElement.PLAYER_HEALTH.modifiedPost().register(ClassicHud::drawMeters);

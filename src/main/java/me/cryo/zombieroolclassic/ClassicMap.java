@@ -26,6 +26,17 @@ public final class ClassicMap extends SavedData {
         return level.getServer().getWorldPath(LevelResource.ROOT).resolve(Content.ID);
     }
     public Set<BlockPos> positions(String kind) { return markers.computeIfAbsent(kind, k -> new LinkedHashSet<>()); }
+    public void refreshMarkers(ServerLevel level){
+        for(var holder:((me.cryo.zombieroolclassic.mixin.ChunkMapAccess)level.getChunkSource().chunkMap).classic$chunks()){
+            var chunk=holder.getTickingChunk();if(chunk==null)continue;var chunkPos=chunk.getPos();
+            for(var kind:List.of("player","zombie","spider"))positions(kind).removeIf(pos->new net.minecraft.world.level.ChunkPos(pos).equals(chunkPos));
+            var sections=chunk.getSections();
+            for(int section=0;section<sections.length;section++)if(sections[section].maybeHas(s->s.getBlock() instanceof MarkerBlock)){
+                int yBase=level.getSectionYFromSectionIndex(section)*16;
+                for(int y=0;y<16;y++)for(int x=0;x<16;x++)for(int z=0;z<16;z++)if(sections[section].getBlockState(x,y,z).getBlock() instanceof MarkerBlock marker)positions(marker.kind).add(new BlockPos(chunkPos.getMinBlockX()+x,yBase+y,chunkPos.getMinBlockZ()+z));
+            }
+        }setDirty();
+    }
     public void marker(String kind, BlockPos pos, boolean add) {
         if (add) positions(kind).add(pos.immutable()); else positions(kind).remove(pos);
         setDirty();

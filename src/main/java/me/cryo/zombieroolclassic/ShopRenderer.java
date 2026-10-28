@@ -35,6 +35,7 @@ public final class ShopRenderer implements BlockEntityRenderer<ShopBlock.Data>{
         for(var direction:net.minecraft.core.Direction.values()){int sample=LevelRenderer.getLightColor(level,data.getBlockPos().relative(direction));block=Math.max(block,LightTexture.block(sample));sky=Math.max(sky,LightTexture.sky(sample));}
         int exposed=LightTexture.pack(block,sky);
         var mimic=data.mimic==null?(data.getBlockState().getBlock()==Content.WEAPON.get()?Blocks.STONE:Blocks.IRON_BLOCK).defaultBlockState():data.mimic;
+        mimic=Mimics.connected(level,data.getBlockPos(),mimic);
         mc.getBlockRenderer().renderSingleBlock(mimic,pose,buffers,exposed,overlay);
         if(data.getBlockState().getBlock()!=Content.WEAPON.get()||data.item.isEmpty())return;
         var model=mc.getItemRenderer().getModel(data.item,level,mc.player,0);

@@ -1,0 +1,8 @@
+{
+  "textures": {
+    "all": "zombierool_classic:block/barricade0",
+    "particle": "minecraft:block/oak_planks"
+  },
+  "elements": [],
+  "render_type": "minecraft:cutout"
+}

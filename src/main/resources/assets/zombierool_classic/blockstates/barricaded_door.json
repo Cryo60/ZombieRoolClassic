@@ -1,196 +1,388 @@
 {
   "variants": {
-    "facing=north,half=lower,stage=0": {
-      "model": "zombierool_classic:block/barricaded_door_0_lower",
-      "y": 0
+    "facing=north,half=lower,hinge=left,stage=5": {
+      "y": 0,
+      "model": "zombierool_classic:block/barricaded_door_5_lower"
     },
-    "facing=east,half=lower,stage=0": {
-      "model": "zombierool_classic:block/barricaded_door_0_lower",
-      "y": 90
+    "facing=east,half=upper,hinge=right,stage=1": {
+      "y": 90,
+      "model": "zombierool_classic:block/barricaded_door_1_upper_right"
     },
-    "facing=south,half=lower,stage=0": {
-      "model": "zombierool_classic:block/barricaded_door_0_lower",
-      "y": 180
+    "facing=south,half=lower,hinge=right,stage=3": {
+      "y": 180,
+      "model": "zombierool_classic:block/barricaded_door_3_lower_right"
     },
-    "facing=west,half=lower,stage=0": {
-      "model": "zombierool_classic:block/barricaded_door_0_lower",
-      "y": 270
+    "facing=north,half=lower,hinge=left,stage=1": {
+      "y": 0,
+      "model": "zombierool_classic:block/barricaded_door_1_lower"
     },
-    "facing=north,half=upper,stage=0": {
-      "model": "zombierool_classic:block/barricaded_door_0_upper",
-      "y": 0
+    "facing=east,half=upper,hinge=left,stage=3": {
+      "y": 90,
+      "model": "zombierool_classic:block/barricaded_door_3_upper"
     },
-    "facing=east,half=upper,stage=0": {
-      "model": "zombierool_classic:block/barricaded_door_0_upper",
-      "y": 90
+    "facing=west,half=lower,hinge=left,stage=4": {
+      "y": 270,
+      "model": "zombierool_classic:block/barricaded_door_4_lower"
     },
-    "facing=south,half=upper,stage=0": {
-      "model": "zombierool_classic:block/barricaded_door_0_upper",
-      "y": 180
+    "facing=east,half=upper,hinge=right,stage=2": {
+      "y": 90,
+      "model": "zombierool_classic:block/barricaded_door_2_upper_right"
     },
-    "facing=west,half=upper,stage=0": {
-      "model": "zombierool_classic:block/barricaded_door_0_upper",
-      "y": 270
+    "facing=north,half=upper,hinge=left,stage=1": {
+      "y": 0,
+      "model": "zombierool_classic:block/barricaded_door_1_upper"
     },
-    "facing=north,half=lower,stage=1": {
-      "model": "zombierool_classic:block/barricaded_door_1_lower",
-      "y": 0
+    "facing=north,half=lower,hinge=right,stage=3": {
+      "y": 0,
+      "model": "zombierool_classic:block/barricaded_door_3_lower_right"
     },
-    "facing=east,half=lower,stage=1": {
-      "model": "zombierool_classic:block/barricaded_door_1_lower",
-      "y": 90
+    "facing=north,half=lower,hinge=right,stage=2": {
+      "y": 0,
+      "model": "zombierool_classic:block/barricaded_door_2_lower_right"
     },
-    "facing=south,half=lower,stage=1": {
-      "model": "zombierool_classic:block/barricaded_door_1_lower",
-      "y": 180
+    "facing=west,half=upper,hinge=right,stage=3": {
+      "y": 270,
+      "model": "zombierool_classic:block/barricaded_door_3_upper_right"
     },
-    "facing=west,half=lower,stage=1": {
-      "model": "zombierool_classic:block/barricaded_door_1_lower",
-      "y": 270
+    "facing=south,half=lower,hinge=left,stage=5": {
+      "y": 180,
+      "model": "zombierool_classic:block/barricaded_door_5_lower"
     },
-    "facing=north,half=upper,stage=1": {
-      "model": "zombierool_classic:block/barricaded_door_1_upper",
-      "y": 0
+    "facing=north,half=upper,hinge=right,stage=1": {
+      "y": 0,
+      "model": "zombierool_classic:block/barricaded_door_1_upper_right"
     },
-    "facing=east,half=upper,stage=1": {
-      "model": "zombierool_classic:block/barricaded_door_1_upper",
-      "y": 90
+    "facing=north,half=upper,hinge=right,stage=3": {
+      "y": 0,
+      "model": "zombierool_classic:block/barricaded_door_3_upper_right"
     },
-    "facing=south,half=upper,stage=1": {
-      "model": "zombierool_classic:block/barricaded_door_1_upper",
-      "y": 180
+    "facing=south,half=lower,hinge=left,stage=4": {
+      "y": 180,
+      "model": "zombierool_classic:block/barricaded_door_4_lower"
     },
-    "facing=west,half=upper,stage=1": {
-      "model": "zombierool_classic:block/barricaded_door_1_upper",
-      "y": 270
+    "facing=east,half=lower,hinge=right,stage=2": {
+      "y": 90,
+      "model": "zombierool_classic:block/barricaded_door_2_lower_right"
     },
-    "facing=north,half=lower,stage=2": {
-      "model": "zombierool_classic:block/barricaded_door_2_lower",
-      "y": 0
+    "facing=south,half=lower,hinge=left,stage=2": {
+      "y": 180,
+      "model": "zombierool_classic:block/barricaded_door_2_lower"
     },
-    "facing=east,half=lower,stage=2": {
-      "model": "zombierool_classic:block/barricaded_door_2_lower",
-      "y": 90
+    "facing=north,half=upper,hinge=right,stage=4": {
+      "y": 0,
+      "model": "zombierool_classic:block/barricaded_door_4_upper_right"
     },
-    "facing=south,half=lower,stage=2": {
-      "model": "zombierool_classic:block/barricaded_door_2_lower",
-      "y": 180
+    "facing=east,half=lower,hinge=right,stage=3": {
+      "y": 90,
+      "model": "zombierool_classic:block/barricaded_door_3_lower_right"
     },
-    "facing=west,half=lower,stage=2": {
-      "model": "zombierool_classic:block/barricaded_door_2_lower",
-      "y": 270
+    "facing=east,half=lower,hinge=right,stage=5": {
+      "y": 90,
+      "model": "zombierool_classic:block/barricaded_door_5_lower_right"
     },
-    "facing=north,half=upper,stage=2": {
-      "model": "zombierool_classic:block/barricaded_door_2_upper",
-      "y": 0
+    "facing=south,half=lower,hinge=right,stage=1": {
+      "y": 180,
+      "model": "zombierool_classic:block/barricaded_door_1_lower_right"
     },
-    "facing=east,half=upper,stage=2": {
-      "model": "zombierool_classic:block/barricaded_door_2_upper",
-      "y": 90
+    "facing=east,half=lower,hinge=left,stage=4": {
+      "y": 90,
+      "model": "zombierool_classic:block/barricaded_door_4_lower"
     },
-    "facing=south,half=upper,stage=2": {
-      "model": "zombierool_classic:block/barricaded_door_2_upper",
-      "y": 180
+    "facing=north,half=upper,hinge=left,stage=2": {
+      "y": 0,
+      "model": "zombierool_classic:block/barricaded_door_2_upper"
     },
-    "facing=west,half=upper,stage=2": {
-      "model": "zombierool_classic:block/barricaded_door_2_upper",
-      "y": 270
+    "facing=east,half=lower,hinge=left,stage=5": {
+      "y": 90,
+      "model": "zombierool_classic:block/barricaded_door_5_lower"
     },
-    "facing=north,half=lower,stage=3": {
-      "model": "zombierool_classic:block/barricaded_door_3_lower",
-      "y": 0
+    "facing=west,half=lower,hinge=left,stage=3": {
+      "y": 270,
+      "model": "zombierool_classic:block/barricaded_door_3_lower"
     },
-    "facing=east,half=lower,stage=3": {
-      "model": "zombierool_classic:block/barricaded_door_3_lower",
-      "y": 90
+    "facing=west,half=upper,hinge=right,stage=5": {
+      "y": 270,
+      "model": "zombierool_classic:block/barricaded_door_5_upper_right"
     },
-    "facing=south,half=lower,stage=3": {
-      "model": "zombierool_classic:block/barricaded_door_3_lower",
-      "y": 180
+    "facing=east,half=upper,hinge=right,stage=3": {
+      "y": 90,
+      "model": "zombierool_classic:block/barricaded_door_3_upper_right"
     },
-    "facing=west,half=lower,stage=3": {
-      "model": "zombierool_classic:block/barricaded_door_3_lower",
-      "y": 270
+    "facing=south,half=upper,hinge=right,stage=2": {
+      "y": 180,
+      "model": "zombierool_classic:block/barricaded_door_2_upper_right"
     },
-    "facing=north,half=upper,stage=3": {
-      "model": "zombierool_classic:block/barricaded_door_3_upper",
-      "y": 0
+    "facing=south,half=upper,hinge=left,stage=3": {
+      "y": 180,
+      "model": "zombierool_classic:block/barricaded_door_3_upper"
     },
-    "facing=east,half=upper,stage=3": {
-      "model": "zombierool_classic:block/barricaded_door_3_upper",
-      "y": 90
+    "facing=east,half=lower,hinge=right,stage=0": {
+      "y": 90,
+      "model": "zombierool_classic:block/barricaded_door_0_lower_right"
     },
-    "facing=south,half=upper,stage=3": {
-      "model": "zombierool_classic:block/barricaded_door_3_upper",
-      "y": 180
+    "facing=west,half=lower,hinge=left,stage=1": {
+      "y": 270,
+      "model": "zombierool_classic:block/barricaded_door_1_lower"
     },
-    "facing=west,half=upper,stage=3": {
-      "model": "zombierool_classic:block/barricaded_door_3_upper",
-      "y": 270
+    "facing=east,half=upper,hinge=left,stage=4": {
+      "y": 90,
+      "model": "zombierool_classic:block/barricaded_door_4_upper"
     },
-    "facing=north,half=lower,stage=4": {
-      "model": "zombierool_classic:block/barricaded_door_4_lower",
-      "y": 0
+    "facing=west,half=lower,hinge=right,stage=4": {
+      "y": 270,
+      "model": "zombierool_classic:block/barricaded_door_4_lower_right"
     },
-    "facing=east,half=lower,stage=4": {
-      "model": "zombierool_classic:block/barricaded_door_4_lower",
-      "y": 90
+    "facing=north,half=lower,hinge=right,stage=0": {
+      "y": 0,
+      "model": "zombierool_classic:block/barricaded_door_0_lower_right"
     },
-    "facing=south,half=lower,stage=4": {
-      "model": "zombierool_classic:block/barricaded_door_4_lower",
-      "y": 180
+    "facing=south,half=upper,hinge=left,stage=2": {
+      "y": 180,
+      "model": "zombierool_classic:block/barricaded_door_2_upper"
     },
-    "facing=west,half=lower,stage=4": {
-      "model": "zombierool_classic:block/barricaded_door_4_lower",
-      "y": 270
+    "facing=east,half=lower,hinge=left,stage=1": {
+      "y": 90,
+      "model": "zombierool_classic:block/barricaded_door_1_lower"
     },
-    "facing=north,half=upper,stage=4": {
-      "model": "zombierool_classic:block/barricaded_door_4_upper",
-      "y": 0
+    "facing=south,half=upper,hinge=left,stage=5": {
+      "y": 180,
+      "model": "zombierool_classic:block/barricaded_door_5_upper"
     },
-    "facing=east,half=upper,stage=4": {
-      "model": "zombierool_classic:block/barricaded_door_4_upper",
-      "y": 90
+    "facing=south,half=lower,hinge=left,stage=0": {
+      "y": 180,
+      "model": "zombierool_classic:block/barricaded_door_0_lower"
     },
-    "facing=south,half=upper,stage=4": {
-      "model": "zombierool_classic:block/barricaded_door_4_upper",
-      "y": 180
+    "facing=west,half=upper,hinge=right,stage=0": {
+      "y": 270,
+      "model": "zombierool_classic:block/barricaded_door_0_upper_right"
     },
-    "facing=west,half=upper,stage=4": {
-      "model": "zombierool_classic:block/barricaded_door_4_upper",
-      "y": 270
+    "facing=west,half=lower,hinge=right,stage=2": {
+      "y": 270,
+      "model": "zombierool_classic:block/barricaded_door_2_lower_right"
     },
-    "facing=north,half=lower,stage=5": {
-      "model": "zombierool_classic:block/barricaded_door_5_lower",
-      "y": 0
+    "facing=south,half=lower,hinge=right,stage=2": {
+      "y": 180,
+      "model": "zombierool_classic:block/barricaded_door_2_lower_right"
     },
-    "facing=east,half=lower,stage=5": {
-      "model": "zombierool_classic:block/barricaded_door_5_lower",
-      "y": 90
+    "facing=north,half=upper,hinge=left,stage=3": {
+      "y": 0,
+      "model": "zombierool_classic:block/barricaded_door_3_upper"
     },
-    "facing=south,half=lower,stage=5": {
-      "model": "zombierool_classic:block/barricaded_door_5_lower",
-      "y": 180
+    "facing=north,half=upper,hinge=left,stage=4": {
+      "y": 0,
+      "model": "zombierool_classic:block/barricaded_door_4_upper"
     },
-    "facing=west,half=lower,stage=5": {
-      "model": "zombierool_classic:block/barricaded_door_5_lower",
-      "y": 270
+    "facing=south,half=lower,hinge=right,stage=4": {
+      "y": 180,
+      "model": "zombierool_classic:block/barricaded_door_4_lower_right"
     },
-    "facing=north,half=upper,stage=5": {
-      "model": "zombierool_classic:block/barricaded_door_5_upper",
-      "y": 0
+    "facing=north,half=lower,hinge=left,stage=0": {
+      "y": 0,
+      "model": "zombierool_classic:block/barricaded_door_0_lower"
     },
-    "facing=east,half=upper,stage=5": {
-      "model": "zombierool_classic:block/barricaded_door_5_upper",
-      "y": 90
+    "facing=west,half=lower,hinge=right,stage=1": {
+      "y": 270,
+      "model": "zombierool_classic:block/barricaded_door_1_lower_right"
     },
-    "facing=south,half=upper,stage=5": {
-      "model": "zombierool_classic:block/barricaded_door_5_upper",
-      "y": 180
+    "facing=north,half=lower,hinge=right,stage=5": {
+      "y": 0,
+      "model": "zombierool_classic:block/barricaded_door_5_lower_right"
     },
-    "facing=west,half=upper,stage=5": {
-      "model": "zombierool_classic:block/barricaded_door_5_upper",
-      "y": 270
+    "facing=east,half=upper,hinge=right,stage=4": {
+      "y": 90,
+      "model": "zombierool_classic:block/barricaded_door_4_upper_right"
+    },
+    "facing=north,half=lower,hinge=left,stage=4": {
+      "y": 0,
+      "model": "zombierool_classic:block/barricaded_door_4_lower"
+    },
+    "facing=south,half=upper,hinge=right,stage=5": {
+      "y": 180,
+      "model": "zombierool_classic:block/barricaded_door_5_upper_right"
+    },
+    "facing=north,half=upper,hinge=right,stage=0": {
+      "y": 0,
+      "model": "zombierool_classic:block/barricaded_door_0_upper_right"
+    },
+    "facing=west,half=upper,hinge=left,stage=2": {
+      "y": 270,
+      "model": "zombierool_classic:block/barricaded_door_2_upper"
+    },
+    "facing=west,half=upper,hinge=right,stage=2": {
+      "y": 270,
+      "model": "zombierool_classic:block/barricaded_door_2_upper_right"
+    },
+    "facing=south,half=upper,hinge=right,stage=1": {
+      "y": 180,
+      "model": "zombierool_classic:block/barricaded_door_1_upper_right"
+    },
+    "facing=north,half=upper,hinge=left,stage=5": {
+      "y": 0,
+      "model": "zombierool_classic:block/barricaded_door_5_upper"
+    },
+    "facing=south,half=lower,hinge=left,stage=1": {
+      "y": 180,
+      "model": "zombierool_classic:block/barricaded_door_1_lower"
+    },
+    "facing=west,half=lower,hinge=right,stage=3": {
+      "y": 270,
+      "model": "zombierool_classic:block/barricaded_door_3_lower_right"
+    },
+    "facing=south,half=upper,hinge=right,stage=0": {
+      "y": 180,
+      "model": "zombierool_classic:block/barricaded_door_0_upper_right"
+    },
+    "facing=east,half=upper,hinge=left,stage=0": {
+      "y": 90,
+      "model": "zombierool_classic:block/barricaded_door_0_upper"
+    },
+    "facing=west,half=upper,hinge=left,stage=0": {
+      "y": 270,
+      "model": "zombierool_classic:block/barricaded_door_0_upper"
+    },
+    "facing=south,half=upper,hinge=left,stage=0": {
+      "y": 180,
+      "model": "zombierool_classic:block/barricaded_door_0_upper"
+    },
+    "facing=east,half=lower,hinge=left,stage=2": {
+      "y": 90,
+      "model": "zombierool_classic:block/barricaded_door_2_lower"
+    },
+    "facing=west,half=upper,hinge=left,stage=3": {
+      "y": 270,
+      "model": "zombierool_classic:block/barricaded_door_3_upper"
+    },
+    "facing=north,half=upper,hinge=right,stage=5": {
+      "y": 0,
+      "model": "zombierool_classic:block/barricaded_door_5_upper_right"
+    },
+    "facing=south,half=lower,hinge=left,stage=3": {
+      "y": 180,
+      "model": "zombierool_classic:block/barricaded_door_3_lower"
+    },
+    "facing=west,half=lower,hinge=left,stage=2": {
+      "y": 270,
+      "model": "zombierool_classic:block/barricaded_door_2_lower"
+    },
+    "facing=south,half=upper,hinge=right,stage=3": {
+      "y": 180,
+      "model": "zombierool_classic:block/barricaded_door_3_upper_right"
+    },
+    "facing=east,half=upper,hinge=left,stage=5": {
+      "y": 90,
+      "model": "zombierool_classic:block/barricaded_door_5_upper"
+    },
+    "facing=west,half=lower,hinge=left,stage=5": {
+      "y": 270,
+      "model": "zombierool_classic:block/barricaded_door_5_lower"
+    },
+    "facing=south,half=upper,hinge=right,stage=4": {
+      "y": 180,
+      "model": "zombierool_classic:block/barricaded_door_4_upper_right"
+    },
+    "facing=east,half=lower,hinge=right,stage=4": {
+      "y": 90,
+      "model": "zombierool_classic:block/barricaded_door_4_lower_right"
+    },
+    "facing=east,half=upper,hinge=left,stage=1": {
+      "y": 90,
+      "model": "zombierool_classic:block/barricaded_door_1_upper"
+    },
+    "facing=west,half=upper,hinge=left,stage=4": {
+      "y": 270,
+      "model": "zombierool_classic:block/barricaded_door_4_upper"
+    },
+    "facing=east,half=lower,hinge=left,stage=0": {
+      "y": 90,
+      "model": "zombierool_classic:block/barricaded_door_0_lower"
+    },
+    "facing=west,half=lower,hinge=right,stage=5": {
+      "y": 270,
+      "model": "zombierool_classic:block/barricaded_door_5_lower_right"
+    },
+    "facing=east,half=lower,hinge=left,stage=3": {
+      "y": 90,
+      "model": "zombierool_classic:block/barricaded_door_3_lower"
+    },
+    "facing=south,half=upper,hinge=left,stage=1": {
+      "y": 180,
+      "model": "zombierool_classic:block/barricaded_door_1_upper"
+    },
+    "facing=north,half=lower,hinge=right,stage=1": {
+      "y": 0,
+      "model": "zombierool_classic:block/barricaded_door_1_lower_right"
+    },
+    "facing=north,half=lower,hinge=left,stage=2": {
+      "y": 0,
+      "model": "zombierool_classic:block/barricaded_door_2_lower"
+    },
+    "facing=east,half=upper,hinge=left,stage=2": {
+      "y": 90,
+      "model": "zombierool_classic:block/barricaded_door_2_upper"
+    },
+    "facing=south,half=lower,hinge=right,stage=0": {
+      "y": 180,
+      "model": "zombierool_classic:block/barricaded_door_0_lower_right"
+    },
+    "facing=east,half=lower,hinge=right,stage=1": {
+      "y": 90,
+      "model": "zombierool_classic:block/barricaded_door_1_lower_right"
+    },
+    "facing=south,half=upper,hinge=left,stage=4": {
+      "y": 180,
+      "model": "zombierool_classic:block/barricaded_door_4_upper"
+    },
+    "facing=west,half=lower,hinge=left,stage=0": {
+      "y": 270,
+      "model": "zombierool_classic:block/barricaded_door_0_lower"
+    },
+    "facing=north,half=upper,hinge=left,stage=0": {
+      "y": 0,
+      "model": "zombierool_classic:block/barricaded_door_0_upper"
+    },
+    "facing=south,half=lower,hinge=right,stage=5": {
+      "y": 180,
+      "model": "zombierool_classic:block/barricaded_door_5_lower_right"
+    },
+    "facing=east,half=upper,hinge=right,stage=5": {
+      "y": 90,
+      "model": "zombierool_classic:block/barricaded_door_5_upper_right"
+    },
+    "facing=west,half=lower,hinge=right,stage=0": {
+      "y": 270,
+      "model": "zombierool_classic:block/barricaded_door_0_lower_right"
+    },
+    "facing=north,half=lower,hinge=left,stage=3": {
+      "y": 0,
+      "model": "zombierool_classic:block/barricaded_door_3_lower"
+    },
+    "facing=east,half=upper,hinge=right,stage=0": {
+      "y": 90,
+      "model": "zombierool_classic:block/barricaded_door_0_upper_right"
+    },
+    "facing=west,half=upper,hinge=right,stage=1": {
+      "y": 270,
+      "model": "zombierool_classic:block/barricaded_door_1_upper_right"
+    },
+    "facing=north,half=upper,hinge=right,stage=2": {
+      "y": 0,
+      "model": "zombierool_classic:block/barricaded_door_2_upper_right"
+    },
+    "facing=west,half=upper,hinge=right,stage=4": {
+      "y": 270,
+      "model": "zombierool_classic:block/barricaded_door_4_upper_right"
+    },
+    "facing=north,half=lower,hinge=right,stage=4": {
+      "y": 0,
+      "model": "zombierool_classic:block/barricaded_door_4_lower_right"
+    },
+    "facing=west,half=upper,hinge=left,stage=1": {
+      "y": 270,
+      "model": "zombierool_classic:block/barricaded_door_1_upper"
+    },
+    "facing=west,half=upper,hinge=left,stage=5": {
+      "y": 270,
+      "model": "zombierool_classic:block/barricaded_door_5_upper"
     }
   }
 }

@@ -1,49 +1,66 @@
 package me.cryo.zombieroolclassic;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.*;
 import net.minecraft.server.level.*;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.*;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
+import net.minecraft.world.phys.Vec3;
 import java.util.*;
 
 public final class MysteryBox {
     private static final Map<ServerLevel,MysteryBox> BOXES=new WeakHashMap<>();
-    public static BlockPos canonical(ServerLevel level,BlockPos pos){var state=level.getBlockState(pos);if(state.getBlock() instanceof ChestBlock&&state.getValue(ChestBlock.TYPE)!=ChestType.SINGLE){var other=pos.relative(ChestBlock.getConnectedDirection(state));return pos.compareTo(other)<0?pos:other;}return pos;}
-    public static void begin(ServerLevel level){
-        clear(level);var map=ClassicMap.get(level);var candidates=new LinkedHashSet<BlockPos>();
-        for(var holder:((me.cryo.zombieroolclassic.mixin.ChunkMapAccess)level.getChunkSource().chunkMap).classic$chunks()){
-            var chunk=holder.getTickingChunk();if(chunk==null)continue;
-            for(var pos:chunk.getBlockEntities().keySet()){var state=level.getBlockState(pos);if(state.getBlock() instanceof ChestBlock&&state.getValue(ChestBlock.TYPE)!=ChestType.SINGLE)candidates.add(canonical(level,pos));}
-        }
-        for(var pos:map.mysteryLocations){var state=level.getBlockState(pos);if(state.getBlock() instanceof ChestBlock&&state.getValue(ChestBlock.TYPE)!=ChestType.SINGLE)candidates.add(canonical(level,pos));}
-        if(!candidates.isEmpty()){var choices=new ArrayList<>(candidates);var box=new MysteryBox(choices.get(level.random.nextInt(choices.size())));BOXES.put(level,box);box.label=EntityType.ARMOR_STAND.create(level);if(box.label!=null){box.label.setInvisible(true);box.label.setNoGravity(true);box.label.setInvulnerable(true);box.label.setCustomName(net.minecraft.network.chat.Component.literal("Mystery Box").withStyle(net.minecraft.ChatFormatting.AQUA));box.label.setCustomNameVisible(true);box.label.setPos(box.pos.getX()+.5,box.pos.getY()+.3,box.pos.getZ()+.5);var tag=new net.minecraft.nbt.CompoundTag();tag.putBoolean("Marker",true);box.label.readAdditionalSaveData(tag);level.addFreshEntity(box.label);}}
-    }
-    public static void clear(ServerLevel level){var old=BOXES.remove(level);if(old!=null){old.removeDisplay();if(old.label!=null)old.label.discard();level.blockEvent(old.pos,level.getBlockState(old.pos).getBlock(),1,0);}}
-    private final BlockPos pos;
+    private record Hidden(BlockState state,CompoundTag entity){}
+    private final Map<BlockPos,Hidden> hidden=new LinkedHashMap<>();
+    private final BlockPos pos,other;
     private UUID owner;
     private ItemStack reward=ItemStack.EMPTY;
-    private ArmorStand display;
-    private ArmorStand label;
+    private Display.ItemDisplay display;
     private long paidAt;
-    private MysteryBox(BlockPos pos){this.pos=pos;}
+    private MysteryBox(ServerLevel level,BlockPos pos){this.pos=pos;this.other=pos.relative(ChestBlock.getConnectedDirection(level.getBlockState(pos)));}
+    public static BlockPos canonical(ServerLevel level,BlockPos pos){var state=level.getBlockState(pos);if(state.getBlock() instanceof ChestBlock&&state.getValue(ChestBlock.TYPE)!=ChestType.SINGLE){var other=pos.relative(ChestBlock.getConnectedDirection(state));return pos.compareTo(other)<0?pos:other;}return pos;}
+    private static boolean valid(ServerLevel level,BlockPos pos){var state=level.getBlockState(pos);if(!(state.getBlock() instanceof ChestBlock)||state.getValue(ChestBlock.TYPE)==ChestType.SINGLE)return false;var other=level.getBlockState(pos.relative(ChestBlock.getConnectedDirection(state)));return other.is(state.getBlock())&&other.getValue(ChestBlock.TYPE)!=ChestType.SINGLE&&other.getValue(ChestBlock.TYPE)!=state.getValue(ChestBlock.TYPE)&&other.getValue(ChestBlock.FACING)==state.getValue(ChestBlock.FACING);}
+    public static void begin(ServerLevel level){
+        clear(level);var candidates=new LinkedHashSet<BlockPos>();
+        for(var holder:((me.cryo.zombieroolclassic.mixin.ChunkMapAccess)level.getChunkSource().chunkMap).classic$chunks()){
+            var chunk=holder.getTickingChunk();if(chunk==null)continue;
+            for(var point:chunk.getBlockEntities().keySet())if(valid(level,point))candidates.add(canonical(level,point));
+        }
+        for(var point:ClassicMap.get(level).mysteryLocations)if(valid(level,point))candidates.add(canonical(level,point));
+        if(candidates.isEmpty())return;var choices=new ArrayList<>(candidates);var box=new MysteryBox(level,choices.get(level.random.nextInt(choices.size())));BOXES.put(level,box);
+        for(var root:candidates)if(!root.equals(box.pos)){
+            var second=root.relative(ChestBlock.getConnectedDirection(level.getBlockState(root)));
+            for(var point:List.of(root,second)){var entity=level.getBlockEntity(point);box.hidden.put(point,new Hidden(level.getBlockState(point),entity==null?new CompoundTag():entity.saveWithFullMetadata()));ClassicMap.get(level).remember(level,point);}
+        }
+        for(var point:box.hidden.keySet())level.setBlock(point,Blocks.STRIPPED_SPRUCE_WOOD.defaultBlockState(),2|16|32);
+    }
+    public static void clear(ServerLevel level){
+        var box=BOXES.remove(level);if(box==null)return;box.removeDisplay();level.blockEvent(box.pos,level.getBlockState(box.pos).getBlock(),1,0);
+        box.hidden.forEach((point,saved)->level.setBlock(point,saved.state,2|16|32));
+        box.hidden.forEach((point,saved)->{var entity=level.getBlockEntity(point);if(entity!=null&&!saved.entity.isEmpty()){entity.load(saved.entity);entity.setChanged();}var state=level.getBlockState(point);level.sendBlockUpdated(point,state,state,3);});
+    }
     public static BlockPos activePosition(ServerLevel level){var box=BOXES.get(level);return box==null?null:box.pos;}
-    public static String prompt(ServerPlayer p,BlockPos pos){var box=BOXES.get(p.serverLevel());if(box==null||!box.pos.equals(canonical(p.serverLevel(),pos)))return "Mystery Box inactive";if(box.owner!=null){if(!box.owner.equals(p.getUUID()))return "Weapon reserved for its buyer";return p.level().getGameTime()-box.paidAt<60?"Rolling…":"Press [F] to take "+box.reward.getHoverName().getString();}return "Press [F] for a Random Weapon [Cost: "+ClassicMap.get(p.serverLevel()).boxPrice+"]";}
+    public static Vec3 displayCenter(ServerLevel level){var box=BOXES.get(level);return box==null?Vec3.ZERO:new Vec3((box.pos.getX()+box.other.getX()+1)/2.0,box.pos.getY()+1.35,(box.pos.getZ()+box.other.getZ()+1)/2.0);}
+    public static String prompt(ServerPlayer p,BlockPos point){var box=BOXES.get(p.serverLevel());if(box==null||!box.pos.equals(canonical(p.serverLevel(),point)))return "Mystery Box inactive";if(box.owner!=null){if(!box.owner.equals(p.getUUID()))return "Weapon reserved for its buyer";return p.level().getGameTime()-box.paidAt<60?"Rolling…":"Press [F] to take "+box.reward.getHoverName().getString();}return "Press [F] for a Random Weapon [Cost: "+ClassicMap.get(p.serverLevel()).boxPrice+"]";}
     private static List<ItemStack> choices(ServerLevel level){var items=new ArrayList<ItemStack>();GunSpec.BUILTIN.keySet().forEach(id->items.add(GunItem.stack(id)));Packs.get(level).custom.keySet().forEach(id->items.add(GunItem.stack(id)));for(var item:List.of(Items.IRON_SWORD,Items.DIAMOND_SWORD,Items.IRON_AXE,Items.DIAMOND_AXE,Items.BOW,Items.CROSSBOW,Items.TRIDENT))items.add(new ItemStack(item));return items;}
-    public static void interact(ServerPlayer p,BlockPos point){var level=p.serverLevel();var box=BOXES.get(level);if(box==null||!box.pos.equals(canonical(level,point))){Match.tell(p,"Cette Mystery Box est inactive.");return;}long age=level.getGameTime()-box.paidAt;
-        if(box.owner!=null){if(!box.owner.equals(p.getUUID())){Match.tell(p,"Cette arme attend son acheteur.");return;}if(age<60){Match.tell(p,"Tirage en cours…");return;}Loadout.give(p,box.reward);box.owner=null;box.reward=ItemStack.EMPTY;box.removeDisplay();level.blockEvent(box.pos,level.getBlockState(box.pos).getBlock(),1,0);return;}
+    public static void interact(ServerPlayer p,BlockPos point){
+        var level=p.serverLevel();var box=BOXES.get(level);if(box==null||!box.pos.equals(canonical(level,point)))return;long age=level.getGameTime()-box.paidAt;
+        if(box.owner!=null){if(!box.owner.equals(p.getUUID())||age<60)return;Loadout.give(p,box.reward);box.finish(level);return;}
         var pool=choices(level);var result=pool.get(level.random.nextInt(pool.size())).copy();GunItem.prepare(level,result);
         if(!me.cryo.zombieroolclassic.api.ClassicApi.tryPayment(p,me.cryo.zombieroolclassic.api.ClassicEvents.PurchaseKind.MYSTERY_BOX,ClassicMap.get(level).boxPrice,result))return;
-        box.reward=result;box.owner=p.getUUID();box.paidAt=level.getGameTime();box.display=EntityType.ARMOR_STAND.create(level);if(box.display!=null){box.display.setInvisible(true);box.display.setNoGravity(true);var marker=new net.minecraft.nbt.CompoundTag();marker.putBoolean("Marker",true);box.display.readAdditionalSaveData(marker);box.display.setInvisible(true);box.display.setNoGravity(true);box.display.setInvulnerable(true);box.display.setPos(box.pos.getX()+.5,box.pos.getY()+.2,box.pos.getZ()+.5);level.addFreshEntity(box.display);}
+        box.reward=result;box.owner=p.getUUID();box.paidAt=level.getGameTime();box.display=EntityType.ITEM_DISPLAY.create(level);
+        if(box.display!=null){try{box.display.load(TagParser.parseTag("{NoGravity:1b,Invulnerable:1b,billboard:'center',item_display:'gui',transformation:{translation:[0f,0f,0f],scale:[0.7f,0.7f,0.7f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f]}}"));}catch(com.mojang.brigadier.exceptions.CommandSyntaxException impossible){throw new IllegalStateException(impossible);}box.display.setPos(displayCenter(level));box.display.getSlot(0).set(result.copy());level.addFreshEntity(box.display);}
         level.blockEvent(box.pos,level.getBlockState(box.pos).getBlock(),1,1);
     }
-    public static void tick(ServerLevel level){var box=BOXES.get(level);if(box==null)return;if(level.getGameTime()%20==0)level.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD,box.pos.getX()+.5,box.pos.getY()+1.2,box.pos.getZ()+.5,2,.1,.2,.1,.01);
-        if(box.owner==null)return;long age=level.getGameTime()-box.paidAt;
-        if(age>=260){box.owner=null;box.reward=ItemStack.EMPTY;box.removeDisplay();level.blockEvent(box.pos,level.getBlockState(box.pos).getBlock(),1,0);return;}
-        if(box.display!=null&&age%3==0){var pool=choices(level);var item=age<60?pool.get(level.random.nextInt(pool.size())):box.reward;box.display.setItemSlot(EquipmentSlot.HEAD,item.copy());box.display.setYRot((float)(age<60?age*12:0));}
+    public static void tick(ServerLevel level){
+        var box=BOXES.get(level);if(box==null)return;var center=displayCenter(level);
+        if(level.getGameTime()%20==0)level.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD,center.x,center.y,center.z,3,.25,.2,.25,.01);
+        if(box.owner==null)return;long age=level.getGameTime()-box.paidAt;if(age>=260){box.finish(level);return;}
+        if(box.display!=null&&age%3==0){var pool=choices(level);box.display.getSlot(0).set((age<60?pool.get(level.random.nextInt(pool.size())):box.reward).copy());}
     }
+    private void finish(ServerLevel level){owner=null;reward=ItemStack.EMPTY;removeDisplay();level.blockEvent(pos,level.getBlockState(pos).getBlock(),1,0);}
     private void removeDisplay(){if(display!=null){display.discard();display=null;}}
 }

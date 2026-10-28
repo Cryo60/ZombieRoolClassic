@@ -43,10 +43,11 @@ public final class Match {
     public void start() {
         var map = ClassicMap.get(level);
         if (active) throw new IllegalStateException("Une partie est déjà en cours.");
+        map.refreshMarkers(level);
         if (map.positions("player").isEmpty() || (map.positions("zombie").isEmpty() && map.positions("spider").isEmpty()))
             throw new IllegalStateException("Pose au moins un Player Spawner et un spawner ennemi.");
         unlockedChannels.clear();
-        if(map.positions("player").stream().noneMatch(pos->Channels.active(level,pos))||java.util.stream.Stream.concat(map.positions("zombie").stream(),map.positions("spider").stream()).noneMatch(pos->Channels.active(level,pos)))throw new IllegalStateException("Au moins un spawner joueur et ennemi doit démarrer sur le canal 0.");
+        if(java.util.stream.Stream.concat(map.positions("zombie").stream(),map.positions("spider").stream()).noneMatch(pos->Channels.active(level,pos)))throw new IllegalStateException("Aucun Zombie/Spider Spawner actif au départ (canal 0).");
         for (var p : level.players()) if (p.isAlive()&&!p.isSpectator()) { participants.add(p.getUUID()); modes.put(p.getUUID(), p.gameMode.getGameModeForPlayer()); }
         if (participants.isEmpty()) throw new IllegalStateException("Aucun joueur disponible.");
         WorldJournal.begin(level);
@@ -62,6 +63,9 @@ public final class Match {
         Loadout.reset(p);var pistol=GunItem.stack("pistol");GunItem.prepare(level,pistol);p.getInventory().setItem(0,pistol);
         var positions = new ArrayList<>(ClassicMap.get(level).positions("player"));
         positions.removeIf(pos->!Channels.active(level,pos));
+        // A map must remain startable even if its only player anchor is gated.
+        // Enemy channel locks remain strict; this fallback never unlocks a channel.
+        if(positions.isEmpty())positions.addAll(ClassicMap.get(level).positions("player"));
         var pos = positions.get(Math.floorMod(p.getUUID().hashCode(), positions.size()));
         level.getChunkAt(pos); p.teleportTo(level, pos.getX() + .5, pos.getY() + 1, pos.getZ() + .5, p.getYRot(), 0);
     }
