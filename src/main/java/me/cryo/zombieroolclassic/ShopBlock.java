@@ -85,8 +85,8 @@ public final class ShopBlock extends BaseEntityBlock {
             super.load(tag);channels=tag.getString("channels"); price = Math.max(0, Math.min(100000, tag.getInt("price")));redstoneMode=Math.max(0,Math.min(2,tag.getInt("redstoneMode")));emitting=tag.getBoolean("emitting");
             item = ItemStack.of(tag.getCompound("item"));
             mimic=tag.contains("mimic")?net.minecraft.nbt.NbtUtils.readBlockState(net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup(),tag.getCompound("mimic")):null;
-            from = tag.contains("from") ? BlockPos.of(tag.getLong("from")) : null;
-            to = tag.contains("to") ? BlockPos.of(tag.getLong("to")) : null;
+            from = tag.contains("ClassicFromOffset")?worldPosition.offset(BlockPos.of(tag.getLong("ClassicFromOffset"))):tag.contains("from") ? BlockPos.of(tag.getLong("from")) : null;
+            to = tag.contains("ClassicToOffset")?worldPosition.offset(BlockPos.of(tag.getLong("ClassicToOffset"))):tag.contains("to") ? BlockPos.of(tag.getLong("to")) : null;
         }
         @Override protected void saveAdditional(CompoundTag tag) {
             super.saveAdditional(tag);tag.putString("channels",channels); tag.putInt("price", price);tag.putInt("redstoneMode",redstoneMode);tag.putBoolean("emitting",emitting); tag.put("item", item.save(new CompoundTag()));

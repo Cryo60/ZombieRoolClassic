@@ -107,3 +107,12 @@ Un ennemi tué par un participant a 5 % de chance de lâcher un bonus collectif 
 Le pistol est donné au début de partie et au retour après une mort. Les survivants gardent leurs armes et munitions au changement de manche, avec une grenade supplémentaire (maximum quatre). Les outils/armes vanilla et le bouclier distribués en partie ont 60 points de durabilité. Le Pack-a-Punch ne leur ajoute pas Incassable.
 
 L'anglais est la langue de référence ; choisir Français dans les options Minecraft traduit aussi les menus, interactions et compteurs Classic. Les noms des armes de packs restent ceux définis par leur auteur.
+
+
+## Copier un bloc configuré
+
+En créatif, **Ctrl + clic molette** (ou Ctrl + la touche Copier le bloc configurée dans Minecraft) copie un spawner ou un buyable avec ses paramètres. Les spawners conservent leurs canaux de départ/arrêt ; les obstacles et armes murales conservent prix, canaux, arme avec ses données, mimic et mode redstone. Les zones d'obstacles explicites suivent la nouvelle position. Le signal temporaire d'un achat précédent ne se copie pas. Le clic molette seul garde son comportement normal.
+
+La chair putréfiée réservée au tueur traverse les blocs pendant son attraction dans un rayon de 12 blocs ; elle reste visible et doit atteindre le joueur pour être ramassée. Les autres joueurs ne peuvent toujours pas la collecter.
+
+Le Raygun utilise une explosion compacte : rayon au sol de 2 blocs, rayon sur impact direct de 0,75 bloc et un effet visuel unique. Les roquettes et grenades gardent leur rayon propre.

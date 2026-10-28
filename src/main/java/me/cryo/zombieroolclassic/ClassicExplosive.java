@@ -51,7 +51,7 @@ public final class ClassicExplosive extends ThrowableItemProjectile {
     }
     private void explode() {
         if (isRemoved() || !(level() instanceof ServerLevel level)) return;
-        double radius = ray&&bodyImpact?1.5:rocket ? 4 : 3;
+        double radius = ray?(bodyImpact?.75:2):rocket ? 4 : 3;
         for (var enemy : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(radius), e -> (Content.enemy(e)||e==getOwner()) && e.isAlive())) {
             double distance = Math.sqrt(distanceToSqr(enemy)); if (distance > radius || enemy.getUUID().equals(directVictim)) continue;
             Vec3 eye = enemy.getEyePosition();
@@ -62,8 +62,9 @@ public final class ClassicExplosive extends ThrowableItemProjectile {
             var source=enemy==getOwner()?level.damageSources().explosion(this,null):level.damageSources().thrown(this,getOwner());
             enemy.invulnerableTime = 0; enemy.hurt(source,power);
         }
-        level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, getX(), getY(), getZ(), 1, 0, 0, 0, 0);
-        level.playSound(null, blockPosition(), Content.EXPLOSION.get(), SoundSource.PLAYERS, 1, 1);
+        if(ray)level.sendParticles(ParticleTypes.EXPLOSION,getX(),getY(),getZ(),1,0,0,0,0);
+        else level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, getX(), getY(), getZ(), 1, 0, 0, 0, 0);
+        level.playSound(null, blockPosition(), Content.EXPLOSION.get(), SoundSource.PLAYERS, ray?.55f:1, ray?1.4f:1);
         discard();
     }
     @Override public void addAdditionalSaveData(CompoundTag tag) { super.addAdditionalSaveData(tag); tag.putBoolean("rocket", rocket);tag.putBoolean("ray",ray); tag.putInt("fuse", fuse); tag.putFloat("damage", damage); }

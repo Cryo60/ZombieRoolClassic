@@ -73,6 +73,10 @@ public final class ClientHooks {
         if(mc.level!=null&&mc.getSoundManager()!=null&&mc.options.getSoundSourceVolume(net.minecraft.sounds.SoundSource.MUSIC)>0&&(music==null||!mc.getSoundManager().isActive(music))){music=new ClassicMusic();mc.getSoundManager().play(music);}
     }
     private static void fire(){var mc=Minecraft.getInstance();if(mc.player==null||mc.player.isSpectator()||!(mc.player.getMainHandItem().getItem() instanceof GunItem))return;long now=mc.level.getGameTime();if(now<nextShot)return;nextShot=now+GunItem.spec(mc.level,mc.player.getMainHandItem()).cooldown();Network.fire();mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);}
+    @SubscribeEvent public static void copyConfigured(InputEvent.InteractionKeyMappingTriggered event){
+        var mc=Minecraft.getInstance();if(!event.isPickBlock()||!net.minecraft.client.gui.screens.Screen.hasControlDown()||mc.player==null||!mc.player.isCreative()||mc.level==null||ClientState.active)return;
+        if(mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit){var block=mc.level.getBlockState(hit.getBlockPos()).getBlock();if(block instanceof MarkerBlock||block instanceof ShopBlock){event.setCanceled(true);event.setSwingHand(false);Network.pickConfigured(hit.getBlockPos());}}
+    }
     @SubscribeEvent public static void attack(InputEvent.InteractionKeyMappingTriggered e){var mc=Minecraft.getInstance();if(e.isAttack()&&mc.player!=null&&mc.player.getMainHandItem().getItem() instanceof GunItem){e.setCanceled(true);e.setSwingHand(false);if(!attackHeld){fire();attackHeld=true;}}}
     @SubscribeEvent public static void music(net.minecraftforge.client.event.sound.PlaySoundEvent e){if(e.getSound()!=null&&e.getSound().getSource()==net.minecraft.sounds.SoundSource.MUSIC&&!e.getSound().getLocation().equals(Content.MUSIC.get().getLocation()))e.setSound(null);}
     @SubscribeEvent public static void screen(ScreenEvent.Opening e){if(ClientState.active&&(e.getNewScreen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen||e.getNewScreen() instanceof wily.legacy.client.screen.CreativeModeScreen))e.setCanceled(true);}

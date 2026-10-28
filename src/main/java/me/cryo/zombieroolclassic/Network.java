@@ -12,7 +12,7 @@ import java.util.*;
 import java.util.function.Supplier;
 
 public final class Network {
-    private static final String VERSION = "6";
+    private static final String VERSION = "7";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(new ResourceLocation(Content.ID, "classic"), () -> VERSION, VERSION::equals, VERSION::equals);
     private static final Gson GSON = new Gson();
     public record Reload() {}
@@ -28,6 +28,7 @@ public final class Network {
     public record ShopSettings(int container,net.minecraft.core.BlockPos pos,int price,String channels,int redstone){}
     public record SpawnerSettings(net.minecraft.core.BlockPos pos,String start,String stop){}
     public record CatalogItem(String id,int count){}
+    public record PickConfigured(net.minecraft.core.BlockPos pos){}
     public static void register() {
         registerCreatorPackets();
         CHANNEL.registerMessage(0, Reload.class, (p,b) -> {}, b -> new Reload(), (p,c) -> {
@@ -58,6 +59,7 @@ public final class Network {
         },Optional.of(NetworkDirection.PLAY_TO_SERVER));
     }
     private static void registerCreatorPackets(){
+        CHANNEL.registerMessage(13,PickConfigured.class,(p,b)->b.writeBlockPos(p.pos),b->new PickConfigured(b.readBlockPos()),(p,c)->{var ctx=c.get();ctx.enqueueWork(()->{var player=ctx.getSender();if(player!=null)ConfiguredBlocks.pick(player,p.pos);});ctx.setPacketHandled(true);},Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(11,SpawnerSettings.class,(p,b)->{b.writeBlockPos(p.pos);b.writeUtf(p.start,128);b.writeUtf(p.stop,128);},b->new SpawnerSettings(b.readBlockPos(),b.readUtf(128),b.readUtf(128)),(p,c)->{
             var context=c.get();context.enqueueWork(()->{var player=context.getSender();if(player==null||!player.isCreative()||!player.hasPermissions(2)||Match.get(player.serverLevel()).active||player.distanceToSqr(p.pos.getX()+.5,p.pos.getY()+.5,p.pos.getZ()+.5)>64||!(player.level().getBlockState(p.pos).getBlock() instanceof MarkerBlock))return;try{Channels.configure(player.serverLevel(),p.pos,p.start,p.stop);}catch(IllegalArgumentException ex){Match.tell(player,Text.of("Canaux invalides").copy().append(": ").append(Text.of(ex.getMessage()==null?"Error":ex.getMessage())));}});context.setPacketHandled(true);
         },Optional.of(NetworkDirection.PLAY_TO_SERVER));
@@ -70,6 +72,7 @@ public final class Network {
     }
     public static void reload() { CHANNEL.sendToServer(new Reload()); }
     public static void spawner(net.minecraft.core.BlockPos pos,String start,String stop){CHANNEL.sendToServer(new SpawnerSettings(pos,start,stop));}
+    public static void pickConfigured(net.minecraft.core.BlockPos pos){CHANNEL.sendToServer(new PickConfigured(pos));}
     public static void catalog(String id,int count){CHANNEL.sendToServer(new CatalogItem(id,count));}
     public static void fire(){CHANNEL.sendToServer(new Fire());}
     public static void action(int kind){CHANNEL.sendToServer(new Action(kind));}
