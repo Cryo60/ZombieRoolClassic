@@ -37,6 +37,7 @@ public final class Content {
         }
     });
     public static final Map<String,RegistryObject<Block>> PERK_MACHINES=new LinkedHashMap<>();
+    public static final RegistryObject<Block> MUZZLE_FLASH=BLOCKS.register("muzzle_flash",MuzzleFlash::new);
     public static final RegistryObject<Block> PLAYER_SPAWNER = block("player_spawner", () -> new MarkerBlock("player"));
     public static final RegistryObject<Block> ZOMBIE_SPAWNER = block("zombie_spawner", () -> new MarkerBlock("zombie"));
     public static final RegistryObject<Block> SPIDER_SPAWNER = block("spider_spawner", () -> new MarkerBlock("spider"));

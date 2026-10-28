@@ -9,5 +9,5 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(WalkNodeEvaluator.class)
 public abstract class WalkNodeMixin {
     @Inject(method="getBlockPathTypeRaw",at=@At("HEAD"),cancellable=true)
-    private static void classic$doors(BlockGetter level,BlockPos pos,CallbackInfoReturnable<BlockPathTypes> ci){if(level.getBlockState(pos).getBlock() instanceof DoorBlock)ci.setReturnValue(BlockPathTypes.WALKABLE);}
+    private static void classic$doors(BlockGetter level,BlockPos pos,CallbackInfoReturnable<BlockPathTypes> ci){if(level.getBlockState(pos).getBlock() instanceof DoorBlock)ci.setReturnValue(level.getBlockState(pos).getValue(DoorBlock.HALF)==net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER?BlockPathTypes.OPEN:BlockPathTypes.WALKABLE);}
 }

@@ -116,3 +116,12 @@ En créatif, **Ctrl + clic molette** (ou Ctrl + la touche Copier le bloc configu
 La chair putréfiée réservée au tueur traverse les blocs pendant son attraction dans un rayon de 12 blocs ; elle reste visible et doit atteindre le joueur pour être ramassée. Les autres joueurs ne peuvent toujours pas la collecter.
 
 Le Raygun utilise une explosion compacte : rayon au sol de 2 blocs, rayon sur impact direct de 0,75 bloc et un effet visuel unique. Les roquettes et grenades gardent leur rayon propre.
+
+
+## Poursuite, réparations et éclairage des tirs
+
+Les zombies poursuivent leur cible même sans ligne de vue. La recherche de trajet vanilla dispose d'un budget de 4096 nœuds et d'une portée locale de 96 blocs pour trouver les détours et escaliers ; le ciblage du joueur reste global. La maintenance des chunks garde le trajet choisi au lieu de le remplacer par une direction droite. La moitié supérieure d'une porte est considérée comme un espace de tête, et les ennemis ne se poussent plus entre eux à proximité des portes.
+
+Pour réparer, viser la barricade et maintenir F. Il est ensuite possible de se retourner, de surveiller les zombies et de tirer sans perdre la progression. Relâcher F, s'éloigner à plus de 4,5 blocs ou passer derrière un obstacle interrompt la réparation.
+
+Chaque tir crée un bref éclair de lumière vanilla de niveau 15 près du canon. Cette lumière est partagée en multijoueur, sans dépendance à un mod de lumières dynamiques. Elle disparaît après trois ticks via un tick de bloc sauvegardé, et ne notifie pas les circuits redstone voisins.

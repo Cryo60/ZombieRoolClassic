@@ -27,14 +27,14 @@ public final class Defense {
             return Shapes.block();
         }
         @Override public boolean isPathfindable(BlockState s,BlockGetter l,BlockPos p,PathComputationType type){return type==PathComputationType.LAND;}
-        @Override public BlockPathTypes getBlockPathType(BlockState s,BlockGetter l,BlockPos p,Mob mob){return BlockPathTypes.WALKABLE;}
+        @Override public BlockPathTypes getBlockPathType(BlockState s,BlockGetter l,BlockPos p,Mob mob){return s.getValue(DoorBlock.HALF)==DoubleBlockHalf.UPPER?BlockPathTypes.OPEN:BlockPathTypes.WALKABLE;}
         @Override public net.minecraft.world.InteractionResult use(BlockState s,Level l,BlockPos p,Player player,net.minecraft.world.InteractionHand hand,net.minecraft.world.phys.BlockHitResult hit){if(player.isCreative()&&player.isShiftKeyDown()&&player.getItemInHand(hand).isEmpty()&&l instanceof ServerLevel level){var base=lower(level,p);boolean open=!s.getValue(PERMANENT);for(var root:linked(level,base))for(var part:List.of(root,root.above())){var state=level.getBlockState(part);if(state.is(this))level.setBlockAndUpdate(part,state.setValue(PERMANENT,open).setValue(STAGE,open?0:5));}}return net.minecraft.world.InteractionResult.CONSUME;}
     }
     public static final class BrokenDoor extends Block {
         public BrokenDoor(){super(BlockBehaviour.Properties.of().strength(-1,3600000).noOcclusion().isViewBlocking((s,l,p)->false));}
         @Override public RenderShape getRenderShape(BlockState s){return RenderShape.INVISIBLE;}
         @Override public VoxelShape getCollisionShape(BlockState s,BlockGetter l,BlockPos p,CollisionContext c){return c instanceof EntityCollisionContext e&&e.getEntity() instanceof Player player&&!player.isSpectator()&&!player.isCreative()?Shapes.block():Shapes.empty();}
-        @Override public BlockPathTypes getBlockPathType(BlockState s,BlockGetter l,BlockPos p,Mob mob){return BlockPathTypes.WALKABLE;}
+        @Override public BlockPathTypes getBlockPathType(BlockState s,BlockGetter l,BlockPos p,Mob mob){return l.getBlockState(p.below()).is(this)?BlockPathTypes.OPEN:BlockPathTypes.WALKABLE;}
         @Override public boolean isPathfindable(BlockState s,BlockGetter l,BlockPos p,PathComputationType type){return true;}
     }
     public static BlockPos lower(ServerLevel level,BlockPos pos){var s=level.getBlockState(pos);if(s.getBlock() instanceof DoorBlock&&s.getValue(DoorBlock.HALF)==DoubleBlockHalf.UPPER)return pos.below();if(s.is(Content.BROKEN_DOOR.get())&&level.getBlockState(pos.below()).is(Content.BROKEN_DOOR.get()))return pos.below();return pos;}
@@ -44,6 +44,9 @@ public final class Defense {
     public static void repair(ServerPlayer player,BlockPos point){var level=player.serverLevel();var pos=lower(level,point);var state=level.getBlockState(pos);boolean repaired=false;if(state.is(Content.BARRICADE.get())){if(state.getValue(STAGE)<5&&!state.getValue(PERMANENT)){stage(level,pos,state.getValue(STAGE)+1);repaired=true;}}
         else if(state.is(Content.BROKEN_DOOR.get()))for(var part:List.of(pos,pos.above())){var saved=ClassicMap.get(level).restore.get(part);if(saved!=null){level.setBlock(part,net.minecraft.nbt.NbtUtils.readBlockState(level.holderLookup(net.minecraft.core.registries.Registries.BLOCK),saved.getCompound("state")),2|16|32);repaired=true;}}
         if(repaired)level.playSound(null,pos,net.minecraft.sounds.SoundEvents.WOOD_PLACE,net.minecraft.sounds.SoundSource.BLOCKS,.8f,.9f+level.random.nextFloat()*.2f);
+    }
+    public static boolean nearDoor(Entity entity){
+        for(var pos:BlockPos.betweenClosed(entity.blockPosition().offset(-1,0,-1),entity.blockPosition().offset(1,1,1))){var state=entity.level().getBlockState(pos);if(state.getBlock() instanceof DoorBlock||state.is(Content.BROKEN_DOOR.get()))return true;}return false;
     }
     public static void attack(Mob mob){if(!(mob.level() instanceof ServerLevel level)||!Match.get(level).active||mob.getTarget()==null)return;
         BlockPos found=null;double best=Double.MAX_VALUE;

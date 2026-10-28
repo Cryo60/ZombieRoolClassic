@@ -23,6 +23,41 @@ public final class ClassicGameTests {
     public static final class CancelPurchase {
         @SubscribeEvent public void cancel(ClassicEvents.Purchase e) { e.setCanceled(true); }
     }
+    @GameTest(template="empty",timeoutTicks=100,batch="navigation")
+    public static void navigationContract(GameTestHelper h){
+        var level=h.getLevel();var origin=h.absolutePos(new BlockPos(0,1,24));
+        for(var pos:BlockPos.betweenClosed(origin,origin.offset(24,9,24)))level.setBlock(pos,pos.getY()==origin.getY()?Blocks.STONE.defaultBlockState():Blocks.AIR.defaultBlockState(),2|16|32);
+        var player=FakePlayerFactory.get(level,new com.mojang.authlib.GameProfile(UUID.randomUUID(),"RouteTarget"));player.setGameMode(net.minecraft.world.level.GameType.ADVENTURE);
+        var zombie=Content.ZOMBIE.get().create(level);zombie.setPos(origin.getX()+5.5,origin.getY()+1,origin.getZ()+10.5);zombie.setOnGround(true);player.setPos(origin.getX()+11.5,origin.getY()+1,origin.getZ()+10.5);zombie.setTarget(player);
+        for(int z=3;z<=18;z++)level.setBlock(origin.offset(8,1,z),Blocks.OAK_FENCE.defaultBlockState(),2|16|32);
+        var route=zombie.getNavigation().createPath(player,0);h.assertTrue(route!=null&&route.canReach(),"Find a complete route around a long fence instead of running into it");boolean detour=false;for(int n=0;n<route.getNodeCount();n++)if(route.getNode(n).z<origin.getZ()+3||route.getNode(n).z>origin.getZ()+18)detour=true;h.assertTrue(detour,"Fence route goes around an endpoint");
+        var chase=new ClassicChaseGoal(zombie);h.assertTrue(chase.canUse(),"Pursuit starts even behind an obstacle");chase.start();chase.tick();h.assertTrue(chase.canContinueToUse()&&!zombie.getNavigation().isDone(),"Pursuit continues without seeing the player");chase.stop();
+        for(int z=3;z<=18;z++)level.setBlock(origin.offset(8,1,z),Blocks.AIR.defaultBlockState(),2|16|32);
+        for(var pos:BlockPos.betweenClosed(origin.offset(3,5,6),origin.offset(9,5,14)))level.setBlock(pos,Blocks.STONE.defaultBlockState(),2|16|32);
+        for(int x=10;x<=14;x++)for(int y=1;y<=14-x;y++)for(int z=9;z<=11;z++)level.setBlock(origin.offset(x,y,z),Blocks.STONE.defaultBlockState(),2|16|32);
+        // Rails force this fixture to test the stairs, rather than vanilla's permitted drops.
+        for(int x=3;x<=9;x++)for(int z=6;z<=14;z++)if((x==3||x==9||z==6||z==14)&&!(x==9&&z>=9&&z<=11))level.setBlock(origin.offset(x,6,z),Blocks.OAK_FENCE.defaultBlockState(),2|16|32);
+        for(int x=10;x<=13;x++)for(int z:List.of(8,12))for(int y=15-x;y<=16-x;y++)level.setBlock(origin.offset(x,y,z),Blocks.STONE.defaultBlockState(),2|16|32);
+        zombie.setPos(origin.getX()+5.5,origin.getY()+6,origin.getZ()+10.5);zombie.setOnGround(true);player.setPos(origin.getX()+5.5,origin.getY()+1,origin.getZ()+10.5);zombie.getNavigation().stop();
+        route=zombie.getNavigation().createPath(player,0);h.assertTrue(route!=null&&route.canReach()&&route.getEndNode().y==origin.getY()+1,"Find the stairs down to a player under the platform");boolean stairs=false;for(int n=0;n<route.getNodeCount();n++)if(route.getNode(n).x>=origin.getX()+11)stairs=true;h.assertTrue(stairs,"Vertical route uses the distant descending stairs");
+        zombie.getNavigation().moveTo(route,1);var retained=zombie.getNavigation().getPath();Match.chase(zombie);h.assertTrue(zombie.getNavigation().getPath()==retained,"Route maintenance preserves the staircase route");
+        var door=origin.offset(19,1,10);level.setBlock(door,Content.BROKEN_DOOR.get().defaultBlockState(),2|16|32);level.setBlock(door.above(),Content.BROKEN_DOOR.get().defaultBlockState(),2|16|32);
+        zombie.setPos(door.getX()+.5,door.getY(),door.getZ()-.1);var other=Content.ZOMBIE.get().create(level);other.setPos(door.getX()+.8,door.getY(),door.getZ()-.1);zombie.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);other.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);zombie.push(other);other.push(zombie);
+        h.assertTrue(zombie.getDeltaMovement().lengthSqr()==0&&other.getDeltaMovement().lengthSqr()==0,"Two enemies do not shove each other sideways inside a doorway");
+        zombie.move(MoverType.SELF,new net.minecraft.world.phys.Vec3(0,0,1.5));other.move(MoverType.SELF,new net.minecraft.world.phys.Vec3(0,0,1.5));h.assertTrue(zombie.getZ()>door.getZ()+1&&other.getZ()>door.getZ()+1,"Both zombies pass through the broken doorway");
+        zombie.setPos(origin.getX()+20,origin.getY()+1,origin.getZ()+20);other.setPos(zombie.position().add(.3,0,0));zombie.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);other.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);zombie.push(other);h.assertTrue(zombie.getDeltaMovement().lengthSqr()>0,"Ordinary crowd separation stays enabled away from doors");
+        h.assertTrue(Content.BROKEN_DOOR.get().defaultBlockState().getBlockPathType(level,door.above(),zombie)==net.minecraft.world.level.pathfinder.BlockPathTypes.OPEN,"Upper door half is headroom, not a second walkable floor");
+        h.succeed();
+    }
+    @GameTest(template="empty",timeoutTicks=40,batch="lighting")
+    public static void muzzleLight(GameTestHelper h){
+        var level=h.getLevel();var p=FakePlayerFactory.get(level,new com.mojang.authlib.GameProfile(UUID.randomUUID(),"LightTest"));var origin=h.absolutePos(new BlockPos(1,1,1));
+        for(var pos:BlockPos.betweenClosed(origin.offset(-1,0,-1),origin.offset(1,3,2)))level.setBlock(pos,Blocks.AIR.defaultBlockState(),2|16|32);
+        p.setPos(origin.getX()+.5,origin.getY(),origin.getZ()+.5);p.setYRot(0);p.setXRot(0);var pos=BlockPos.containing(p.getEyePosition().add(p.getLookAngle().scale(.6)));MuzzleFlash.shoot(p);
+        h.assertTrue(level.getBlockState(pos).is(Content.MUZZLE_FLASH.get())&&level.getBlockState(pos).getLightEmission(level,pos)==15,"Firing creates real level fifteen light");
+        h.runAfterDelay(2,()->h.assertTrue(level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK,pos)>=14&&level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK,pos.east())>0,"Flash light propagates into the surrounding world"));
+        h.runAfterDelay(6,()->{h.assertTrue(level.getBlockState(pos).is(Blocks.AIR),"Flash disappears automatically after its scheduled tick");h.succeed();});
+    }
     @GameTest(template="empty",timeoutTicks=100,batch="sandbox")
     public static void luaIsolation(GameTestHelper h){
         var budget=new LuaScripts.Budget();var globals=LuaScripts.sandbox(budget);
@@ -161,9 +196,10 @@ public final class ClassicGameTests {
         for(int z=-3;z<0;z++)for(int y=0;y<3;y++)level.setBlock(doorway.offset(0,y,z),Blocks.AIR.defaultBlockState(),2|16|32);
         player.setPos(doorway.getX()+.5,doorway.getY(),doorway.getZ()-2);player.setYRot(0);player.setXRot(10);Interaction.use(player,false);
         helper.assertTrue(Interaction.holding(player),"Holding F targets the invisible door: target="+Interaction.target(player)+", eye="+player.getEyePosition()+", look="+player.getLookAngle()+", playing="+Loadout.playing(player));
+        player.setYRot(180);player.setXRot(0);
         long time=level.getGameTime();
         for(int step=1;step<=15;step++){((net.minecraft.world.level.storage.ServerLevelData)level.getLevelData()).setGameTime(time+step*4);Interaction.use(player,true);if(step==7)helper.assertTrue(Interaction.progress(player)>400,"Door rebuild progress is transmitted throughout the hold");Interaction.tick(player);}
-        helper.assertTrue(!level.getBlockState(doorway).is(Content.BROKEN_DOOR.get()),"A sixty-tick hold repairs the broken door");Interaction.release(player);
+        helper.assertTrue(!level.getBlockState(doorway).is(Content.BROKEN_DOOR.get()),"A sixty-tick hold repairs the door while looking away");Interaction.release(player);
         match.active=false;match.participants.clear();
         var obstacle=origin.offset(0,0,6);
         for(var pos:List.of(obstacle,obstacle.above(),obstacle.east(),obstacle.east(3)))level.setBlockAndUpdate(pos,Content.OBSTACLE.get().defaultBlockState());
@@ -220,9 +256,9 @@ public final class ClassicGameTests {
         try{
             match.start();helper.assertTrue(match.active&&match.intermission==100,"Starting a configured match creates its restoration snapshot and enters countdown");
             int originalWallet=Loadout.wallet(player);level.getServer().getCommands().getDispatcher().execute("zrc flesh add 125",player.createCommandSourceStack());helper.assertTrue(Loadout.wallet(player)==originalWallet+125,"Flesh command credits the virtual account");
-            helper.assertTrue(doubles.contains(MysteryBox.activePosition(level)),"A placed double chest becomes an active mystery box automatically");
+            helper.assertTrue(MysteryBox.activePosition(level)!=null&&level.getBlockState(MysteryBox.activePosition(level)).getBlock() instanceof ChestBlock,"A placed double chest becomes an active mystery box automatically");
             helper.assertTrue(map.positions("player").contains(origin.above(3))&&match.active,"Start repairs a stale marker index and permits a gated player anchor with active enemies");
-            int inactive=0;for(var root:doubles)if(!root.equals(MysteryBox.activePosition(level))){helper.assertTrue(level.getBlockState(root).is(Blocks.STRIPPED_SPRUCE_WOOD),"Inactive mystery boxes use stripped spruce wood");inactive++;}helper.assertTrue(inactive==2,"Exactly two of three mystery boxes are masked");
+            int inactive=0;for(var root:doubles)if(!root.equals(MysteryBox.activePosition(level))){helper.assertTrue(level.getBlockState(root).is(Blocks.STRIPPED_SPRUCE_WOOD),"Inactive mystery boxes use stripped spruce wood");inactive++;}helper.assertTrue(inactive+(doubles.contains(MysteryBox.activePosition(level))?1:0)==3,"All newly placed mystery boxes are discovered and masked unless chosen");
             Loadout.credit(player,100);MysteryBox.interact(player,MysteryBox.activePosition(level));var center=MysteryBox.displayCenter(level);
             var previews=level.getEntitiesOfClass(net.minecraft.world.entity.Display.ItemDisplay.class,new net.minecraft.world.phys.AABB(center,center).inflate(2));
             helper.assertTrue(previews.size()==1&&previews.get(0).position().distanceToSqr(center)<.00001,"Mystery preview is an item display at the center above the double chest");

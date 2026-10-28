@@ -16,6 +16,11 @@ public final class Interaction {
     private static Kind kind(ServerPlayer p,BlockPos pos){var level=p.serverLevel();if(Defense.repairable(level,pos))return Kind.REPAIR;if(level.getBlockEntity(pos) instanceof ShopBlock.Data)return Kind.SHOP;if(level.getBlockState(pos).is(Blocks.ENCHANTING_TABLE))return Kind.PUNCH;return null;}
     public static void use(ServerPlayer p,boolean held){
         if(!Loadout.playing(p)||p.isSpectator()||!p.isAlive())return;
+        var current=HOLDS.get(p.getUUID());long clock=p.level().getGameTime();
+        if(held&&current!=null&&current.kind==Kind.REPAIR){
+            if(repairInRange(p,current.pos)&&clock-current.refreshed<=12)HOLDS.put(p.getUUID(),new Hold(current.pos,current.kind,current.start,clock,current.duration));
+            else HOLDS.remove(p.getUUID());return;
+        }
         var pos=target(p);if(pos==null){HOLDS.remove(p.getUUID());return;}
         if(COMPLETED.contains(p.getUUID()))return;
         if(p.serverLevel().getBlockState(pos).getBlock() instanceof PerkMachine machine){if(!held){machine.purchase(p,pos);COMPLETED.add(p.getUUID());}return;}
@@ -32,12 +37,18 @@ public final class Interaction {
         long now=p.level().getGameTime();var old=HOLDS.get(p.getUUID());
         HOLDS.put(p.getUUID(),new Hold(pos,kind,old!=null&&old.kind==kind&&old.pos.equals(pos)&&now-old.refreshed<=12?old.start:now,now,duration));
     }
+    private static boolean repairInRange(ServerPlayer p,BlockPos pos){
+        if(!Defense.repairable(p.serverLevel(),pos))return false;
+        Vec3 point=Vec3.atCenterOf(pos).add(0,.5,0);if(p.getEyePosition().distanceToSqr(point)>4.5*4.5)return false;
+        var hit=p.level().clip(new net.minecraft.world.level.ClipContext(p.getEyePosition(),point,net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,p));
+        return hit.getType()==HitResult.Type.MISS||Defense.lower(p.serverLevel(),hit.getBlockPos()).equals(pos);
+    }
     public static void release(ServerPlayer p){HOLDS.remove(p.getUUID());COMPLETED.remove(p.getUUID());}
     public static boolean holding(ServerPlayer p){return HOLDS.containsKey(p.getUUID());}
     public static int progress(ServerPlayer p){var hold=HOLDS.get(p.getUUID());return hold==null?0:(int)Math.min(1000,Math.max(0,p.level().getGameTime()-hold.start)*1000/hold.duration);}
     public static void tick(ServerPlayer p){
         var h=HOLDS.get(p.getUUID());if(h==null)return;long now=p.level().getGameTime();var pos=target(p);
-        if(!Loadout.playing(p)||p.isSpectator()||!p.isAlive()||now-h.refreshed>12||pos==null||!(h.kind==Kind.REPAIR?Defense.lower(p.serverLevel(),pos):pos).equals(h.pos)||kind(p,pos)!=h.kind){HOLDS.remove(p.getUUID());return;}
+        if(!Loadout.playing(p)||p.isSpectator()||!p.isAlive()||now-h.refreshed>12||(h.kind==Kind.REPAIR?!repairInRange(p,h.pos):pos==null||!pos.equals(h.pos)||kind(p,pos)!=h.kind)){HOLDS.remove(p.getUUID());return;}
         if(now-h.start<h.duration)return;
         switch(h.kind){
             case REPAIR -> {Defense.repair(p,h.pos);if(Defense.repairable(p.serverLevel(),h.pos))HOLDS.put(p.getUUID(),new Hold(h.pos,h.kind,now,h.refreshed,h.duration));else HOLDS.remove(p.getUUID());}
@@ -46,7 +57,7 @@ public final class Interaction {
         }
     }
     public static Component prompt(ServerPlayer p){
-        if(!Loadout.playing(p)||p.isSpectator())return Component.empty();var pos=target(p);if(pos==null)return Component.empty();var level=p.serverLevel();var state=level.getBlockState(pos);
+        if(!Loadout.playing(p)||p.isSpectator())return Component.empty();var hold=HOLDS.get(p.getUUID());if(hold!=null&&hold.kind==Kind.REPAIR)return Component.translatable("zrc.prompt.rebuild");var pos=target(p);if(pos==null)return Component.empty();var level=p.serverLevel();var state=level.getBlockState(pos);
         if(state.getBlock() instanceof PerkMachine machine)return Perks.has(p,machine.kind)?Component.translatable("zrc.perk.owned",machine.kind.title()):!PerkMachine.powered(level,pos)?Component.translatable("zrc.perk.power"):Component.translatable("zrc.perk.buy",machine.kind.title(),Perks.price(level,machine.kind));
         if(Defense.repairable(level,pos))return Component.translatable("zrc.prompt.rebuild");
         if(level.getBlockEntity(pos) instanceof ShopBlock.Data data&&state.getBlock() instanceof ShopBlock block){

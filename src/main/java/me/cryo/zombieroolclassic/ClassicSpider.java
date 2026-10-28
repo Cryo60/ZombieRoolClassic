@@ -14,6 +14,7 @@ public final class ClassicSpider extends Spider {
         goalSelector.addGoal(3, new RandomLookAroundGoal(this));
         targetSelector.addGoal(0, new NearestMapPlayerGoal(this));
     }
+    @Override public void push(Entity other){if(Content.enemy(other)&&Defense.nearDoor(this))return;super.push(other);}
     @Override public boolean removeWhenFarAway(double distance) { return false; }
     @Override public float getPickRadius(){return .35f;}
     @Override public void aiStep() {

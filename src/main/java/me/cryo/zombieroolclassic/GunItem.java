@@ -77,6 +77,7 @@ public final class GunItem extends Item {
         stack.getOrCreateTag().putLong("ClassicBurstAt",p.level().getGameTime()+2);
         if (!p.isCreative()) stack.getOrCreateTag().putInt("ClassicAmmo", ammo(stack, spec) - 1);
         var level = p.serverLevel(); float damage = spec.damage() * (stack.getOrCreateTag().getBoolean("ClassicPunched") ? 2 : 1);
+        MuzzleFlash.shoot(p);
         if (spec.action().equals("rocket")) ClassicExplosive.launch(p, true, damage);
         else if(spec.action().equals("ray"))ClassicExplosive.launchRay(p,damage);
         else {

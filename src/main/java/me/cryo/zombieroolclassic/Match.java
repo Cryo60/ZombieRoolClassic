@@ -112,7 +112,7 @@ public final class Match {
             mob.moveTo(point.getX() + .5, point.getY() + 1, point.getZ() + .5, 0, 0);
             if (!level.noCollision(mob)) { mob.discard(); continue; }
             WaveManager.apply(mob,wave);
-            mob.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(64);
+            mob.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(mob instanceof ClassicZombie?96:64);
             mob.getPersistentData().putBoolean("ClassicWave", true);
             keepTicking(level, mob.blockPosition());
             if (level.addFreshEntity(mob)) { enemies.add(mob.getUUID()); return true; }
@@ -150,12 +150,8 @@ public final class Match {
         if (!(mob.level() instanceof ServerLevel level)) return;
         keepTicking(level, mob.blockPosition());
         var target = mob.getTarget(); if (target == null) return;
-        Vec3 delta = target.position().subtract(mob.position());
-        if (delta.lengthSqr() > 24 * 24) {
-            Vec3 step = mob.position().add(delta.normalize().scale(20));
-            keepTicking(level, BlockPos.containing(step));
-            mob.getNavigation().moveTo(step.x, step.y, step.z, 1.0);
-        }
+        // Keep the actual route loaded without replacing it with a straight-line waypoint.
+        var path=mob.getNavigation().getPath();if(path!=null&&!path.isDone())keepTicking(level,path.getNextNodePos());
         Defense.attack(mob);
     }
     private void attackDoor(Mob mob) {
