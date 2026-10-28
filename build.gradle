@@ -11,8 +11,10 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 minecraft {
     mappings channel: 'official', version: minecraft_version
     copyIdeResources = true
+    enableIdeaPrepareRuns = true
     runs {
         configureEach {
+            ideaModule "${rootProject.name}.main"
             workingDirectory project.file('run')
             property 'forge.logging.console.level', 'info'
             property 'mixin.env.remapRefMap', 'true'

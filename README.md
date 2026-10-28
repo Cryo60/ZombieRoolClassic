@@ -18,3 +18,10 @@ Pour un lancement sans ces deux mods : `./gradlew runClient -Pclassic_render_mod
 
 Sous Windows, utiliser `gradlew.bat`. Configurer JAVA_HOME avec un JDK 17.
 Les dossiers texture, textures, sound et sounds sont exclus de Git a tous les niveaux.
+
+## IntelliJ IDEA
+
+Ouvrir ce dossier comme projet Gradle, avec le wrapper et Java 17 comme JVM Gradle.
+Les configurations partagees `Classic - Client`, `Classic - Serveur` et
+`Classic - Compiler` sont disponibles dans le menu Run.
+`./gradlew genIntellijRuns` regenere aussi les lancements natifs Forge pour le debogage.
