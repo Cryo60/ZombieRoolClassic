@@ -19,6 +19,12 @@ public final class Interaction {
         if(COMPLETED.contains(p.getUUID()))return;
         if(Purchases.doubleChest(p,pos)){if(!held){MysteryBox.interact(p,pos);COMPLETED.add(p.getUUID());}return;}
         var kind=kind(p,pos);if(kind==null){HOLDS.remove(p.getUUID());return;}
+        if(kind!=Kind.REPAIR){
+            HOLDS.remove(p.getUUID());if(held)return;
+            if(kind==Kind.SHOP&&p.serverLevel().getBlockEntity(pos) instanceof ShopBlock.Data data&&data.getBlockState().getBlock() instanceof ShopBlock block)block.purchase(p,pos,data);
+            else if(kind==Kind.PUNCH)Purchases.punch(p,pos);
+            COMPLETED.add(p.getUUID());return;
+        }
         if(kind==Kind.REPAIR)pos=Defense.lower(p.serverLevel(),pos);
         int duration=kind==Kind.REPAIR?(p.serverLevel().getBlockState(pos).is(Content.BARRICADE.get())?20:60):20;
         long now=p.level().getGameTime();var old=HOLDS.get(p.getUUID());
@@ -41,14 +47,14 @@ public final class Interaction {
         if(!Loadout.playing(p)||p.isSpectator())return "";var pos=target(p);if(pos==null)return "";var level=p.serverLevel();var state=level.getBlockState(pos);
         if(Defense.repairable(level,pos))return "Press & hold [F] to Rebuild Barrier";
         if(level.getBlockEntity(pos) instanceof ShopBlock.Data data&&state.getBlock() instanceof ShopBlock block){
-            if(!block.weapon)return "Press & hold [F] to Open Door [Cost: "+data.price+"]";
+            if(!block.weapon)return "Press [F] to Open Door [Cost: "+data.price+"]";
             if(data.item.isEmpty())return "No weapon configured";
             var owned=Loadout.owned(p,data.item);int cost=data.price+(!owned.isEmpty()&&owned.getOrCreateTag().getBoolean("ClassicPunched")?ClassicMap.get(level).punchPrice:0);
             String name=data.item.getItem() instanceof GunItem?GunItem.spec(level,data.item).name():data.item.getHoverName().getString();
-            return "Press & hold [F] to "+(owned.isEmpty()?"buy "+name:"refill "+name)+" [Cost: "+cost+"]";
+            return "Press [F] to "+(owned.isEmpty()?"buy "+name:"refill "+name)+" [Cost: "+cost+"]";
         }
         if(Purchases.doubleChest(p,pos))return MysteryBox.prompt(p,pos);
-        if(state.is(Blocks.ENCHANTING_TABLE))return level.hasNeighborSignal(pos)?"Press & hold [F] to buy Pack A Punch Upgrade [Cost: "+ClassicMap.get(level).punchPrice+"]":"Pack A Punch requires power";
+        if(state.is(Blocks.ENCHANTING_TABLE))return level.hasNeighborSignal(pos)?"Press [F] to buy Pack A Punch Upgrade [Cost: "+ClassicMap.get(level).punchPrice+"]":"Pack A Punch requires power";
         return "";
     }
     public static void grenade(ServerPlayer p){if(!Loadout.playing(p)||p.isSpectator()||p.getCooldowns().isOnCooldown(Content.GRENADE.get()))return;if(Loadout.grenade(p)){ClassicExplosive.launch(p,false,16);p.getCooldowns().addCooldown(Content.GRENADE.get(),12);}}

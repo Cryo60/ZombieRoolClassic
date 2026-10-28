@@ -7,6 +7,7 @@ import shutil
 import struct
 import gzip
 import zipfile
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,6 +18,13 @@ DATA = ROOT / "src/main/resources/data"
 def write(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def reserved_png(size, color=(255,255,255,255)):
+    def chunk(kind, data):
+        return struct.pack(">I",len(data))+kind+data+struct.pack(">I",zlib.crc32(kind+data)&0xffffffff)
+    pixels=(b"\x00"+bytes(color)*size)*size
+    return b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",size,size,8,6,0,0,0))+chunk(b"IDAT",zlib.compress(pixels))+chunk(b"IEND",b"")
 
 
 def model(name, parent, textures):
@@ -107,7 +115,8 @@ def main():
     gun_model["overrides"] = [{"predicate": {"custom_model_data": i}, "model": f"zombierool_classic:item/pack_{i}"} for i in range(1, 65)]
     write(ASSETS / "models/item/custom_gun.json", gun_model)
     for i in range(1, 65):
-        item(f"pack_{i}","minecraft:item/iron_horse_armor")
+        item(f"pack_{i}")
+        target=ASSETS/f"textures/item/pack_{i}.png";target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(reserved_png(16))
     for name, texture in {"player_spawner": "gold_block", "zombie_spawner": "mossy_cobblestone", "spider_spawner": "black_wool",
                           "restrict": "red_stained_glass", "buyable_obstacle": "bricks", "buyable_weapon": "target_top"}.items():
         model(name, "minecraft:block/cube_all", {"all": f"zombierool_classic:block/{name}" if name in ("player_spawner","zombie_spawner","spider_spawner","restrict") else f"minecraft:block/{texture}"})
@@ -179,13 +188,10 @@ def main():
         write(ASSETS / f"models/block/{base}_water.json",{"textures":{"particle":tex}})
     write(DATA / "minecraft/tags/fluids/water.json",{"replace":False,"values":[f"zombierool_classic:texture_{i}{suffix}" for i in range(32) for suffix in ("","_flowing")]})
     write(DATA / "minecraft/tags/blocks/wooden_doors.json",{"replace":False,"values":[f"zombierool_classic:texture_{i}_door" for i in range(32)]})
-    if args.minecraft:
-        with zipfile.ZipFile(args.minecraft) as client:
-            wool=client.read("assets/minecraft/textures/block/white_wool.png")
-            for i in range(32):
-                path=ASSETS/f"textures/block/texture_{i}.png"
-                path.parent.mkdir(parents=True,exist_ok=True)
-                path.write_bytes(wool)
+    for i in range(32):
+        path=ASSETS/f"textures/block/texture_{i}.png"
+        path.parent.mkdir(parents=True,exist_ok=True)
+        path.write_bytes(reserved_png(64))
     for tag, shape in [("fences", "fence"), ("wooden_fences", "fence"), ("walls", "wall"), ("slabs", "slab"), ("stairs", "stairs")]:
         write(DATA / f"minecraft/tags/blocks/{tag}.json", {"replace": False, "values": [f"zombierool_classic:texture_{i}_{shape}" for i in range(32)]})
     en = {f"item.zombierool_classic.{g}": g.replace("_", " ").title() for g in guns}

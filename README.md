@@ -9,7 +9,7 @@ Mod autonome Minecraft **1.20.1 / Forge 47.4.10 / Java 17**. Legacy4J **1.8.6 LT
 - **R** : recharger ; rechargement automatique à zéro. Réserve virtuelle = chargeur de base × 6.
 - **F** : acheter, récupérer l'arme tirée par la Mystery Box, améliorer ou réparer (maintenir).
 - **G** : grenade. Quatre au départ, maximum quatre ; une récupérée à chaque manche.
-- **Clic gauche** : tirer ; maintien pour les armes automatiques. Maintenir F pour les achats au mur, obstacles, améliorations et réparations ; appuyer sur F pour la Mystery Box.
+- **Clic gauche** : tirer ; maintien pour les armes automatiques. Appuyer sur F pour acheter au mur, enlever un obstacle, améliorer ou utiliser la Mystery Box. Maintenir F uniquement pour réparer.
 - En créatif, placer un **Player Spawner** et un **Zombie Spawner** ou **Spider Spawner**, puis démarrer depuis le menu ou `/zrc start`.
 - Les joueurs éliminés perdent leur équipement de partie et reviennent à la manche suivante. Si toute l'équipe est éliminée, la partie se termine.
 - Le journal remet la map et les inventaires de création à leur état d'avant partie **sans déconnexion**.
@@ -20,7 +20,9 @@ La chair apparaît au sol et doit être ramassée par le tueur ; les autres joue
 
 ## Achats
 
-Un kill crédite automatiquement une chair putréfiée au joueur qui l'a fait. Aucun XP ne tombe. Deux slots d'armes sont autorisés en partie ; le pistol est redonné au début de chaque manche. Les portes vanilla détruites deviennent des passages invisibles bloquant les joueurs et se réparent en trois secondes avec F. Les Barricaded Doors reprennent les stages 5 à 0 de ZR et se réparent planche par planche.
+La chair tombe au sol puis glisse progressivement vers son propriétaire dans un rayon de douze blocs ; le crédit reste lié au ramassage et les autres joueurs ne peuvent pas la prendre. Aucun XP ne tombe. Deux slots d'armes sont autorisés en partie ; le pistol est redonné au début de chaque manche. Les portes vanilla détruites deviennent des passages invisibles bloquant les joueurs et se réparent en trois secondes avec F. Les Barricaded Doors reprennent les stages 5 à 0 de ZR et se réparent planche par planche, avec un son à chaque réparation.
+
+Commande opérateur : `/zrc flesh add 1000` ajoute mille chairs au compte ; `/zrc flesh` affiche le solde. Le compte est remis à zéro au début de chaque partie.
 
 Prix par défaut : **10 chairs** pour la Mystery Box et **50** pour le Pack-a-Punch. **Un seul lingot de fer, une patate ou une carotte** peut payer n'importe quel achat ; l'item est consommé. Le troc tenu en main est prioritaire.
 

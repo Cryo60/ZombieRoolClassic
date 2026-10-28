@@ -80,7 +80,7 @@ public final class Content {
     private static BlockBehaviour.Properties decor() { return BlockBehaviour.Properties.of().strength(2).sound(SoundType.STONE); }
     private static RegistryObject<Block> block(String name, Supplier<Block> factory) {
         var result = BLOCKS.register(name, factory);
-        ITEMS.register(name, () -> new BlockItem(result.get(), new Item.Properties()));
+        ITEMS.register(name, () -> result.get() instanceof DoorBlock?new DoubleHighBlockItem(result.get(),new Item.Properties()):new BlockItem(result.get(), new Item.Properties()));
         return result;
     }
     public static void register(IEventBus bus) {

@@ -15,6 +15,7 @@ public final class ClassicSpider extends Spider {
         targetSelector.addGoal(0, new NearestMapPlayerGoal(this));
     }
     @Override public boolean removeWhenFarAway(double distance) { return false; }
+    @Override public float getPickRadius(){return .35f;}
     @Override public void aiStep() {
         super.aiStep();
         if (!level().isClientSide && tickCount % 20 == 0) Match.chase(this);

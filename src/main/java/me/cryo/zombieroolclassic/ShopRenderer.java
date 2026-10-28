@@ -18,7 +18,8 @@ public final class ShopRenderer implements BlockEntityRenderer<ShopBlock.Data>{
     private static ResourceLocation outline(ResourceLocation sprite){
         if(CHALK.containsKey(sprite))return CHALK.get(sprite);
         var mc=Minecraft.getInstance();var path=new ResourceLocation(sprite.getNamespace(),"textures/"+sprite.getPath()+".png");
-        try(var input=mc.getResourceManager().open(path);var original=NativeImage.read(input)){
+        var live=sprite.getNamespace().equals(Content.ID)?ClientHooks.assetBytes(path.getPath()):null;
+        try(var input=live==null?mc.getResourceManager().open(path):new java.io.ByteArrayInputStream(live);var original=NativeImage.read(input)){
             int width=original.getWidth(),height=Math.min(width,original.getHeight());var image=new NativeImage(width,height,true);
             for(int y=0;y<height;y++)for(int x=0;x<width;x++){
                 boolean solid=(original.getPixelRGBA(x,y)>>>24)>64,edge=false;

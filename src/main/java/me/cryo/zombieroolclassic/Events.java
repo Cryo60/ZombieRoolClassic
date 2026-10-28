@@ -26,6 +26,7 @@ public final class Events {
         if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level)) return;
         if (level.getGameTime() % 20 == 0) Match.rules(level);
         Match.get(level).tick();
+        FleshAttraction.tick(level);
     }
     @SubscribeEvent public static void join(EntityJoinLevelEvent event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;

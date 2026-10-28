@@ -1,6 +1,1 @@
-{
-  "parent": "minecraft:item/handheld",
-  "textures": {
-    "layer0": "minecraft:item/iron_horse_armor"
-  }
-}
+{"parent":"minecraft:item/handheld","textures":{"layer0":"zombierool_classic:item/pack_55"}}

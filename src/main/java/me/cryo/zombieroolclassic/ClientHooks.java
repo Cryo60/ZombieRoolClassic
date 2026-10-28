@@ -7,18 +7,13 @@ import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.entity.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.*;
-import net.minecraft.server.packs.repository.*;
 import net.minecraft.world.level.material.FogType;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.*;
 import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.AddPackFindersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.loading.FMLPaths;
 import org.lwjgl.glfw.GLFW;
-import java.nio.file.*;
 import java.util.*;
 
 @Mod.EventBusSubscriber(modid = Content.ID, value = Dist.CLIENT)
@@ -29,7 +24,6 @@ public final class ClientHooks {
     private static final KeyMapping INTERACT=new KeyMapping("key.zombierool_classic.interact",net.minecraftforge.client.settings.KeyConflictContext.IN_GAME,InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_F,"key.categories.zombierool_classic");
     private static final KeyMapping GRENADE=new KeyMapping("key.zombierool_classic.grenade",net.minecraftforge.client.settings.KeyConflictContext.IN_GAME,InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_G,"key.categories.zombierool_classic");
     private static boolean wasInteracting;
-    private static final Path PACK = FMLPaths.CONFIGDIR.get().resolve(Content.ID).resolve("world-pack");
     private static final Set<String> RECEIVED = new HashSet<>();
     private static int expected;
     private static long nextShot;
@@ -37,6 +31,7 @@ public final class ClientHooks {
     private static ClassicMusic music;
     private static final Map<String,byte[]> ORIGINAL_ASSETS=new HashMap<>();
     public static byte[] texture(int slot){return ORIGINAL_ASSETS.get("textures/block/texture_"+slot+".png");}
+    public static byte[] assetBytes(String path){return ORIGINAL_ASSETS.get(path);}
     public static void kitMetadata(String json){ClientState.kit=new Gson().fromJson(json,TextureKit.Metadata.class);if(Minecraft.getInstance().screen instanceof LegacyMenus.Kit kit)kit.refresh();}
     public static void menu(String kind){var mc=Minecraft.getInstance();if(kind.equals("kit"))mc.setScreen(new LegacyMenus.Kit(mc.screen));else if(kind.startsWith("spawner:"))mc.setScreen(new LegacyMenus.Spawner(mc.screen,kind));else mc.setScreen(new LegacyMenus(mc.screen));}
     public static void state(Network.State p) {
@@ -44,48 +39,29 @@ public final class ClientHooks {
         ClientState.fog = p.fog(); ClientState.near = p.near(); ClientState.far = p.far();
     }
     public static void manifest(Network.Manifest p) {
-        try {
-            if (p.count() < 0 || p.count() > 96) return;
-            expected = p.count(); RECEIVED.clear(); ClientState.guns.clear(); ORIGINAL_ASSETS.clear();
-            ClientState.kit=new Gson().fromJson(p.kit(),TextureKit.Metadata.class);
-            if(Minecraft.getInstance().screen instanceof LegacyMenus.Kit kit)kit.refresh();
-            GunSpec[] specs = new Gson().fromJson(p.specs(), GunSpec[].class);
-            if (specs.length > 64) return;
-            for (var spec : specs) ClientState.guns.put(spec.id(), spec);
-            Files.createDirectories(PACK); Files.writeString(PACK.resolve("pack.mcmeta"), "{\"pack\":{\"pack_format\":15,\"description\":\"ZombieRool Classic — monde\"}}");
-            for (int i = 0; i < 32; i++) Files.deleteIfExists(PACK.resolve("assets/" + Content.ID + "/textures/block/texture_" + i + ".png"));
-            for (int i = 1; i <= 64; i++) {Files.deleteIfExists(PACK.resolve("assets/" + Content.ID + "/textures/item/pack_" + i + ".png"));Files.deleteIfExists(PACK.resolve("assets/"+Content.ID+"/models/item/pack_"+i+".json"));}
-            if (expected == 0) refresh();
-        } catch (Exception e) { com.mojang.logging.LogUtils.getLogger().warn("Classic world pack",e); }
+        if(p.count()<0||p.count()>96)return;
+        expected=p.count();RECEIVED.clear();ORIGINAL_ASSETS.clear();ClientState.guns.clear();
+        ClientState.kit=new Gson().fromJson(p.kit(),TextureKit.Metadata.class);
+        var specs=new Gson().fromJson(p.specs(),GunSpec[].class);if(specs.length>64)return;for(var spec:specs)ClientState.guns.put(spec.id(),spec);
+        if(Minecraft.getInstance().screen instanceof LegacyMenus.Kit kit)kit.refresh();
+        if(expected==0)LiveTextures.reconcile(RECEIVED);
     }
     public static void asset(Network.Asset p) {
-        try {
-            if (!p.path().matches("textures/(block/texture_[0-9]{1,2}|item/pack_[0-9]{1,2})\\.png") || RECEIVED.contains(p.path()) || RECEIVED.size() >= expected) return;
-            Packs.validatePng(p.data(), p.path().startsWith("textures/item/"));
-            ORIGINAL_ASSETS.put(p.path(),p.data());
-            byte[] output=p.data();
-            if(p.path().startsWith("textures/block/")) {
-                int slot=Integer.parseInt(p.path().substring(p.path().lastIndexOf('_')+1,p.path().length()-4));
-                float opacity=ClientState.kit.opacity()[slot];
-                if(opacity<1){var image=javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(output));for(int y=0;y<image.getHeight();y++)for(int x=0;x<image.getWidth();x++){int color=image.getRGB(x,y);image.setRGB(x,y,(Math.round((color>>>24)*opacity)<<24)|(color&0xFFFFFF));}var bytes=new java.io.ByteArrayOutputStream();javax.imageio.ImageIO.write(image,"png",bytes);output=bytes.toByteArray();}
-            }
-            Path target = PACK.resolve("assets/" + Content.ID).resolve(p.path()); Files.createDirectories(target.getParent()); Files.write(target,output);
-            if(p.path().startsWith("textures/item/")){String name=p.path().substring(p.path().lastIndexOf('/')+1,p.path().length()-4);Path model=PACK.resolve("assets/"+Content.ID+"/models/item/"+name+".json");Files.createDirectories(model.getParent());Files.writeString(model,"{\"parent\":\"minecraft:item/handheld\",\"textures\":{\"layer0\":\""+Content.ID+":item/"+name+"\"}}");}
-            Path animation=target.resolveSibling(target.getFileName()+".mcmeta");
-            var header=java.nio.ByteBuffer.wrap(p.data());if(header.getInt(20)>header.getInt(16))Files.writeString(animation,"{\"animation\":{\"frametime\":2}}");else Files.deleteIfExists(animation);
-            RECEIVED.add(p.path());
-            if (RECEIVED.size() == expected) refresh();
-        } catch (Exception e) { com.mojang.logging.LogUtils.getLogger().warn("Classic asset rejeté",e); }
-    }
-    private static void refresh() {
-        var minecraft = Minecraft.getInstance(); minecraft.getResourcePackRepository().reload(); minecraft.getResourcePackRepository().addPack("classic_world"); minecraft.reloadResourcePacks();
+        try{
+            if(!p.path().matches("textures/(block/texture_[0-9]{1,2}|item/pack_[0-9]{1,2})\\.png")||RECEIVED.contains(p.path())||RECEIVED.size()>=expected)return;
+            boolean gun=p.path().startsWith("textures/item/");int slot=Integer.parseInt(p.path().substring(p.path().lastIndexOf('_')+1,p.path().length()-4));
+            if(gun?(slot<1||slot>64):(slot<0||slot>31))return;
+            Packs.validatePng(p.data(),gun);ORIGINAL_ASSETS.put(p.path(),p.data());
+            LiveTextures.put(p.path(),p.data(),gun?1:ClientState.kit.opacity()[slot]);RECEIVED.add(p.path());
+            if(RECEIVED.size()==expected)LiveTextures.reconcile(RECEIVED);
+        }catch(Exception ex){com.mojang.logging.LogUtils.getLogger().warn("Classic live texture update",ex);}
     }
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e) {
         if (e.phase != TickEvent.Phase.END) return;
         while (RELOAD.consumeClick()) if (Minecraft.getInstance().player != null) Network.reload();
         while(MENU.consumeClick())if(Minecraft.getInstance().player!=null&&Minecraft.getInstance().level!=null)menu("main");
         while(CATALOG.consumeClick())ClassicCatalog.open(Minecraft.getInstance().screen);
-        var mc=Minecraft.getInstance();
+        var mc=Minecraft.getInstance();LiveTextures.tick();
         boolean mapper=mc.player!=null&&mc.player.isCreative()&&!ClientState.active;if(ClientState.showTechnical!=mapper){ClientState.showTechnical=mapper;if(mc.level!=null)mc.levelRenderer.allChanged();}
         boolean down=mc.options.keyAttack.isDown()||(mc.options.keyAttack.getKey().getType()==InputConstants.Type.MOUSE&&GLFW.glfwGetMouseButton(mc.getWindow().getWindow(),mc.options.keyAttack.getKey().getValue())==GLFW.GLFW_PRESS);
         if(mc.player!=null&&mc.screen==null&&down&&mc.player.getMainHandItem().getItem() instanceof GunItem&&(!attackHeld||GunItem.spec(mc.level,mc.player.getMainHandItem()).automatic()))fire();
@@ -140,14 +116,6 @@ public final class ClientHooks {
             e.registerEntityRenderer(Content.SPIDER.get(), SpiderRenderer::new);
             e.registerEntityRenderer(Content.EXPLOSIVE.get(), ThrownItemRenderer::new);
         }
-        @SubscribeEvent public static void packs(AddPackFindersEvent e) {
-            if (e.getPackType() != PackType.CLIENT_RESOURCES) return;
-            e.addRepositorySource(out -> {
-                if (!Files.isRegularFile(PACK.resolve("pack.mcmeta"))) return;
-                var pack = Pack.readMetaAndCreate("classic_world", Component.literal("Classic : textures du monde"), true,
-                    id -> new PathPackResources(id, PACK, false), PackType.CLIENT_RESOURCES, Pack.Position.TOP, PackSource.BUILT_IN);
-                if (pack != null) out.accept(pack);
-            });
-        }
+        @SubscribeEvent public static void stitched(TextureStitchEvent.Post e){if(e.getAtlas().location().equals(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS)){LiveTextures.reupload();LiveTextures.smokeIfRequested();}}
     }
 }

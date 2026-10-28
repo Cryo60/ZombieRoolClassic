@@ -23,6 +23,7 @@ minecraft {
             mods { zombierool_classic { source sourceSets.main } }
         }
         client {
+            property 'classic.atlasSmoke', providers.gradleProperty('classic_atlas_smoke').orElse('false').get()
             if (providers.gradleProperty('classic_run_directory').isPresent()) workingDirectory project.file(providers.gradleProperty('classic_run_directory').get())
         }
         server {
