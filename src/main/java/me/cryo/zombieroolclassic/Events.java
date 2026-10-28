@@ -45,8 +45,10 @@ public final class Events {
         if (Content.enemy(event.getEntity())) {
             event.getDrops().clear();
             if(event.getSource().getEntity() instanceof ServerPlayer killer){
-                var mob=event.getEntity();var flesh=new ItemEntity(mob.level(),mob.getX(),mob.getY()+.25,mob.getZ(),new ItemStack(Items.ROTTEN_FLESH));
+                var mob=event.getEntity();var flesh=new ItemEntity(mob.level(),mob.getX(),mob.getY()+.25,mob.getZ(),new ItemStack(Items.ROTTEN_FLESH,Bonuses.remaining(killer.serverLevel(),Bonuses.Kind.DOUBLE_POINTS)>0?2:1));
                 flesh.getPersistentData().putUUID("ClassicKillOwner",killer.getUUID());flesh.setTarget(killer.getUUID());flesh.setDefaultPickUpDelay();event.getDrops().add(flesh);
+                if(Loadout.playing(killer)){if(killer.getRandom().nextFloat()<.05f){var values=Bonuses.Kind.values();event.getDrops().add(Bonuses.drop(mob,Content.BONUSES.get(values[killer.getRandom().nextInt(values.length)]).get(),null));}
+                if(Perks.has(killer,Perks.Kind.VULTURE_AID)&&killer.getRandom().nextFloat()<.2f)event.getDrops().add(Bonuses.drop(mob,Content.AMMO_BAG.get(),killer));}
             }
         }
         if (event.getEntity() instanceof Player) event.getDrops().clear();
@@ -54,9 +56,19 @@ public final class Events {
     @SubscribeEvent public static void pvp(LivingAttackEvent event) {
         if (event.getEntity() instanceof Player && event.getSource().getEntity() instanceof Player owner&&owner!=event.getEntity()) event.setCanceled(true);
     }
-    @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer p) { WorldJournal.restorePlayer(p.serverLevel(),p); Match.get(p.serverLevel()).joined(p); Network.assets(p); }
+    @SubscribeEvent(priority=EventPriority.HIGH) public static void combat(LivingHurtEvent event){
+        if(event.getEntity() instanceof ServerPlayer p&&Perks.has(p,Perks.Kind.PHD_FLOPPER)){
+            var source=event.getSource();if(source.is(net.minecraft.tags.DamageTypeTags.IS_FIRE)||source.is(net.minecraft.tags.DamageTypeTags.IS_FALL)||source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION)){event.setCanceled(true);return;}
+        }
+        if(Content.enemy(event.getEntity())&&event.getSource().getEntity() instanceof ServerPlayer p&&Loadout.playing(p)){
+            if(Bonuses.remaining(p.serverLevel(),Bonuses.Kind.INSTANT_KILL)>0)event.setAmount(Float.MAX_VALUE/4);
+            else if(Perks.has(p,Perks.Kind.DOUBLE_TAP))event.setAmount(event.getAmount()*2);
+        }
     }
+    @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p) { Perks.clear(p);WorldJournal.restorePlayer(p.serverLevel(),p); Match.get(p.serverLevel()).joined(p); Network.assets(p); }
+    }
+    @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent event){if(event.getEntity() instanceof ServerPlayer p)Perks.clear(p);}
     @SubscribeEvent public static void respawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer p) {
             var match = Match.get(p.serverLevel());
@@ -86,7 +98,7 @@ public final class Events {
     @SubscribeEvent public static void xp(LivingExperienceDropEvent e){if(Content.enemy(e.getEntity()))e.setDroppedExperience(0);}
     @SubscribeEvent(priority=EventPriority.HIGHEST) public static void pickup(EntityItemPickupEvent e){
         if(!Loadout.canCollect(e.getEntity(),e.getItem())){e.setCanceled(true);return;}
-        if(e.getEntity() instanceof ServerPlayer p&&Loadout.playing(p)){int count=e.getItem().getItem().getCount();if(Loadout.absorb(p,e.getItem().getItem())){p.take(e.getItem(),count);e.getItem().discard();}e.setCanceled(true);}
+        if(e.getEntity() instanceof ServerPlayer p&&Loadout.playing(p)){if(Bonuses.pickup(p,e.getItem())){e.setCanceled(true);return;}int count=e.getItem().getItem().getCount();if(Loadout.absorb(p,e.getItem().getItem())){p.take(e.getItem(),count);e.getItem().discard();}e.setCanceled(true);}
     }
     @SubscribeEvent public static void arrow(EntityJoinLevelEvent e){if(e.getEntity() instanceof net.minecraft.world.entity.projectile.AbstractArrow arrow&&arrow.getOwner() instanceof ServerPlayer p&&Loadout.playing(p)){var data=Loadout.data(p);data.putInt("arrows",Math.max(0,data.getInt("arrows")-1));arrow.pickup=net.minecraft.world.entity.projectile.AbstractArrow.Pickup.DISALLOWED;}}
     @SubscribeEvent public static void commands(RegisterCommandsEvent event) { ClassicCommands.register(event.getDispatcher()); }
@@ -94,6 +106,6 @@ public final class Events {
         String[] words=event.getParseResults().getReader().getString().trim().split("\\s+");
         if(words.length<3||!words[0].equals("gamerule"))return;
         var fixed=java.util.Map.of("doDaylightCycle","false","keepInventory","true","doMobSpawning","false","doFireTick","false","mobGriefing","false","doImmediateRespawn","true");
-        if(fixed.containsKey(words[1])&&!fixed.get(words[1]).equals(words[2])){event.setCanceled(true);event.getParseResults().getContext().getSource().sendFailure(net.minecraft.network.chat.Component.literal("Règle Classic immuable : "+words[1]+" = "+fixed.get(words[1])));}
+        if(fixed.containsKey(words[1])&&!fixed.get(words[1]).equals(words[2])){event.setCanceled(true);event.getParseResults().getContext().getSource().sendFailure(net.minecraft.network.chat.Component.translatable("zrc.rule.fixed",words[1],fixed.get(words[1])));}
     }
 }

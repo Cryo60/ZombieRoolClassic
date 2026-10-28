@@ -48,7 +48,11 @@ public final class MysteryBox {
     }
     public static BlockPos activePosition(ServerLevel level){var box=BOXES.get(level);return box==null?null:box.pos;}
     public static Vec3 displayCenter(ServerLevel level){var box=BOXES.get(level);return box==null?Vec3.ZERO:new Vec3((box.pos.getX()+box.other.getX()+1)/2.0,box.pos.getY()+1.35,(box.pos.getZ()+box.other.getZ()+1)/2.0);}
-    public static String prompt(ServerPlayer p,BlockPos point){var box=BOXES.get(p.serverLevel());if(box==null||!box.pos.equals(canonical(p.serverLevel(),point)))return "Mystery Box inactive";if(box.owner!=null){if(box.moving)return "Mystery Box is moving…";if(!box.owner.equals(p.getUUID()))return "Weapon reserved for its buyer";return p.level().getGameTime()-box.paidAt<60?"Rolling…":"Press [F] to take "+box.reward.getHoverName().getString();}return "Press [F] for a Random Weapon [Cost: "+ClassicMap.get(p.serverLevel()).boxPrice+"]";}
+    public static net.minecraft.network.chat.Component prompt(ServerPlayer p,BlockPos point){
+        var box=BOXES.get(p.serverLevel());if(box==null||!box.pos.equals(canonical(p.serverLevel(),point)))return net.minecraft.network.chat.Component.translatable("zrc.box.inactive");
+        if(box.owner!=null){if(box.moving)return net.minecraft.network.chat.Component.translatable("zrc.box.moving");if(!box.owner.equals(p.getUUID()))return net.minecraft.network.chat.Component.translatable("zrc.box.reserved");return p.level().getGameTime()-box.paidAt<60?net.minecraft.network.chat.Component.translatable("zrc.box.rolling"):net.minecraft.network.chat.Component.translatable("zrc.box.take",box.reward.getHoverName());}
+        return net.minecraft.network.chat.Component.translatable("zrc.box.buy",ClassicMap.get(p.serverLevel()).boxPrice);
+    }
     private static List<ItemStack> choices(ServerLevel level){var items=new ArrayList<ItemStack>();GunSpec.BUILTIN.keySet().forEach(id->items.add(GunItem.stack(id)));Packs.get(level).custom.keySet().forEach(id->items.add(GunItem.stack(id)));for(var item:List.of(Items.IRON_SWORD,Items.DIAMOND_SWORD,Items.IRON_AXE,Items.DIAMOND_AXE,Items.BOW,Items.CROSSBOW,Items.TRIDENT))items.add(new ItemStack(item));return items;}
     public static void interact(ServerPlayer p,BlockPos point){
         var level=p.serverLevel();var box=BOXES.get(level);if(box==null||!box.pos.equals(canonical(level,point)))return;long age=level.getGameTime()-box.paidAt;

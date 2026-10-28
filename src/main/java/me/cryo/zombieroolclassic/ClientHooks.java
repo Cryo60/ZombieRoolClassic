@@ -33,9 +33,9 @@ public final class ClientHooks {
     public static byte[] texture(int slot){return ORIGINAL_ASSETS.get("textures/block/texture_"+slot+".png");}
     public static byte[] assetBytes(String path){return ORIGINAL_ASSETS.get(path);}
     public static void kitMetadata(String json){ClientState.kit=new Gson().fromJson(json,TextureKit.Metadata.class);if(Minecraft.getInstance().screen instanceof LegacyMenus.Kit kit)kit.refresh();}
-    public static void menu(String kind){var mc=Minecraft.getInstance();if(kind.equals("kit"))mc.setScreen(new LegacyMenus.Kit(mc.screen));else if(kind.startsWith("spawner:"))mc.setScreen(new LegacyMenus.Spawner(mc.screen,kind));else mc.setScreen(new LegacyMenus(mc.screen));}
+    public static void menu(String kind){var mc=Minecraft.getInstance();if(kind.equals("kit"))mc.setScreen(new LegacyMenus.Kit(mc.screen));else if(kind.startsWith("perk:"))mc.setScreen(new LegacyMenus.Perk(mc.screen,kind));else if(kind.startsWith("spawner:"))mc.setScreen(new LegacyMenus.Spawner(mc.screen,kind));else mc.setScreen(new LegacyMenus(mc.screen));}
     public static void state(Network.State p) {
-        boolean changed=ClientState.active!=p.active();ClientState.active = p.active();if(changed){ClientState.showTechnical=false;ClientState.progress=0;ClientState.holding=false;ClientState.prompt="";var mc=Minecraft.getInstance();if(mc.level!=null)mc.levelRenderer.allChanged();} ClientState.wave = p.wave(); ClientState.enemies = p.enemies(); ClientState.wait = p.waitTicks();
+        boolean changed=ClientState.active!=p.active();ClientState.active = p.active();if(changed){ClientState.showTechnical=false;ClientState.progress=0;ClientState.holding=false;ClientState.prompt=net.minecraft.network.chat.Component.empty();ClientState.perks=ClientState.doublePoints=ClientState.instantKill=0;var mc=Minecraft.getInstance();if(mc.level!=null)mc.levelRenderer.allChanged();} ClientState.wave = p.wave(); ClientState.enemies = p.enemies(); ClientState.wait = p.waitTicks();
         ClientState.fog = p.fog(); ClientState.near = p.near(); ClientState.far = p.far();
     }
     public static void manifest(Network.Manifest p) {

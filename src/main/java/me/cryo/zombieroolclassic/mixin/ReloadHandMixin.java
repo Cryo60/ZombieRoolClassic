@@ -13,7 +13,7 @@ public abstract class ReloadHandMixin {
         var mc=Minecraft.getInstance();if(mc.player==null||mc.level==null)return original;var stack=mc.player.getMainHandItem();
         if(!(stack.getItem() instanceof GunItem)||stack.getTag()==null||!stack.getTag().contains("ClassicReload"))return original;
         double remaining=stack.getTag().getLong("ClassicReload")-(mc.level.getGameTime()+mc.getFrameTime());
-        double elapsed=GunItem.spec(mc.level,stack).reloadTicks()-remaining;
+        double elapsed=(stack.getTag().contains("ClassicReloadTicks")?stack.getTag().getInt("ClassicReloadTicks"):GunItem.spec(mc.level,stack).reloadTicks())-remaining;
         float amount=(float)Math.max(0,Math.min(1,Math.min(elapsed/4,remaining/4)));
         amount=amount*amount*(3-2*amount);return original+amount*3;
     }

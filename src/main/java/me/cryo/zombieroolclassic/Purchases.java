@@ -32,7 +32,7 @@ public final class Purchases {
     }
     public static boolean punchable(ItemStack stack) {
         Item item = stack.getItem();
-        return item instanceof GunItem || item instanceof SwordItem || item instanceof AxeItem || item instanceof BowItem || item instanceof CrossbowItem || item instanceof TridentItem;
+        return item instanceof GunItem || item instanceof SwordItem || item instanceof DiggerItem || item instanceof BowItem || item instanceof CrossbowItem || item instanceof TridentItem;
     }
     public static void punch(ServerPlayer p, BlockPos pos) {
         if (!Match.get(p.serverLevel()).active || p.isSpectator()) return;
@@ -46,7 +46,7 @@ public final class Purchases {
             if (stack.getItem() instanceof BowItem) stack.enchant(Enchantments.POWER_ARROWS, 5);
             else if (stack.getItem() instanceof CrossbowItem) { stack.enchant(Enchantments.QUICK_CHARGE, 3); stack.enchant(Enchantments.MULTISHOT, 1); }
             else stack.enchant(Enchantments.SHARPNESS, 5);
-            stack.enchant(Enchantments.UNBREAKING, 3);
+
         }
         stack.setHoverName(net.minecraft.network.chat.Component.literal(stack.getHoverName().getString() + " [Pack-a-Punch]").withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE));
         p.getInventory().setChanged();

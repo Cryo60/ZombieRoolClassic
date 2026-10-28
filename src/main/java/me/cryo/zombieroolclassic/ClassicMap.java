@@ -16,6 +16,7 @@ public final class ClassicMap extends SavedData {
     public float fogNear = 8, fogFar = 64;
     public boolean fogEnabled;
     public int boxPrice = 10, punchPrice = 50;
+    public final Map<String,Integer> perkPrices=new LinkedHashMap<>();
     public final String[] textureNames = new String[32], textureSounds = new String[32];
     public final float[] textureOpacity = new float[32];
     public ClassicMap() { Arrays.fill(textureNames,""); Arrays.fill(textureSounds,"stone"); Arrays.fill(textureOpacity,1); }
@@ -43,6 +44,7 @@ public final class ClassicMap extends SavedData {
     }
     public static ClassicMap load(CompoundTag tag) {
         var data = new ClassicMap();
+        var prices=tag.getCompound("perkPrices");for(var kind:Perks.Kind.values())if(prices.contains(kind.id))data.perkPrices.put(kind.id,Math.max(0,Math.min(100000,prices.getInt(kind.id))));
         for(var entry:tag.getList("channels",Tag.TAG_COMPOUND)){var row=(CompoundTag)entry;data.spawnerChannels.put(BlockPos.of(row.getLong("pos")),row.getCompound("data"));}
         for(var entry:tag.getList("boxes",Tag.TAG_LONG))data.mysteryLocations.add(BlockPos.of(((LongTag)entry).getAsLong()));
         for (String kind : List.of("player", "zombie", "spider")) {
@@ -59,6 +61,7 @@ public final class ClassicMap extends SavedData {
         return data;
     }
     @Override public CompoundTag save(CompoundTag tag) {
+        var prices=new CompoundTag();perkPrices.forEach(prices::putInt);tag.put("perkPrices",prices);
         var channels=new ListTag();spawnerChannels.forEach((pos,data)->{var row=new CompoundTag();row.putLong("pos",pos.asLong());row.put("data",data);channels.add(row);});tag.put("channels",channels);
         var boxes=new ListTag();mysteryLocations.forEach(pos->boxes.add(LongTag.valueOf(pos.asLong())));tag.put("boxes",boxes);
         markers.forEach((kind, positions) -> { var list = new ListTag(); positions.forEach(p -> list.add(LongTag.valueOf(p.asLong()))); tag.put(kind, list); });

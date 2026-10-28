@@ -6,6 +6,8 @@ plugins {
 }
 version = mod_version
 group = 'me.cryo.zombieroolclassic'
+// Verify changes while a development client still holds streamed sound files open.
+buildDir = file(providers.gradleProperty('classic_build_directory').orElse('build').get())
 base { archivesName = 'zombierool-classic' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 

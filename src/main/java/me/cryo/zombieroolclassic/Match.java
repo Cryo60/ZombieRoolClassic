@@ -27,7 +27,8 @@ public final class Match {
     private Match(ServerLevel level) { this.level = level; }
     public static Match get(ServerLevel level) { return MATCHES.computeIfAbsent(level.dimension(), k -> new Match(level)); }
     public static void clear() { MATCHES.clear(); }
-    public static void tell(ServerPlayer p, String text) { p.displayClientMessage(Component.literal(text), true); }
+    public static void tell(ServerPlayer p, String text) { p.displayClientMessage(Text.of(text), true); }
+    public static void tell(ServerPlayer p,Component text){p.displayClientMessage(text,true);}
     private void announce(String text) { level.players().forEach(p -> p.sendSystemMessage(Component.literal(text))); }
     public static void rules(ServerLevel level) {
         var rules = level.getGameRules(); var server = level.getServer();
@@ -51,7 +52,7 @@ public final class Match {
         for (var p : level.players()) if (p.isAlive()&&!p.isSpectator()) { participants.add(p.getUUID()); modes.put(p.getUUID(), p.gameMode.getGameModeForPlayer()); }
         if (participants.isEmpty()) throw new IllegalStateException("Aucun joueur disponible.");
         WorldJournal.begin(level);
-        active = true; wave = 0; remaining = 0; intermission = 100; spawnClock = 0;
+        Bonuses.clear(level);active = true; wave = 0; remaining = 0; intermission = 100; spawnClock = 0;
         doorHealth.clear(); brokenDoors.clear();unlockedChannels.clear();MysteryBox.begin(level);
         for (var p : level.players()) if (participants.contains(p.getUUID())) equip(p);
         LuaScripts.fire(level, "on_game_start", 0, ""); net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new me.cryo.zombieroolclassic.api.ClassicEvents.MatchStarted(level)); sync();
@@ -121,7 +122,7 @@ public final class Match {
     public void died(ServerPlayer p) {
         p.getInventory().clearContent(); p.setExperienceLevels(0); p.setExperiencePoints(0);
         if (!active) return;
-        eliminated.add(p.getUUID());
+        Perks.clear(p);eliminated.add(p.getUUID());
         tell(p, "Éliminé : retour à la prochaine manche."); LuaScripts.fire(level, "on_player_death", wave, p.getGameProfile().getName()); sync();
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new me.cryo.zombieroolclassic.api.ClassicEvents.PlayerEliminated(p));
     }
@@ -134,7 +135,8 @@ public final class Match {
     public void stop() {
         if (!active) {WorldJournal.recover(level);sync();return;}
         active = false;
-        MysteryBox.clear(level);Interaction.clear(level);
+        MysteryBox.clear(level);Interaction.clear(level);Bonuses.clear(level);
+        level.players().forEach(Perks::clear);
         for (var entity : level.getAllEntities()) if (Content.enemy(entity)) entity.discard();
         WorldJournal.restore(level);
         enemies.clear(); participants.clear(); eliminated.clear(); modes.clear();unlockedChannels.clear(); remaining = 0; intermission = 0; doorHealth.clear(); brokenDoors.clear(); sync();

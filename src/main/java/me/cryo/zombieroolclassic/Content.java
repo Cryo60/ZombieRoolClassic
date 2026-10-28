@@ -26,6 +26,8 @@ public final class Content {
     public static final DeferredRegister<net.minecraft.world.inventory.MenuType<?>> MENUS=DeferredRegister.create(ForgeRegistries.MENU_TYPES,ID);
     public static final RegistryObject<net.minecraft.world.inventory.MenuType<ShopMenu>> SHOP_MENU=MENUS.register("shop",()->net.minecraftforge.common.extensions.IForgeMenuType.create(ShopMenu::new));
     public static final Map<String, RegistryObject<Item>> GUNS = new LinkedHashMap<>();
+    public static final Map<Bonuses.Kind,RegistryObject<Item>> BONUSES=new EnumMap<>(Bonuses.Kind.class);
+    public static final RegistryObject<Item> AMMO_BAG=ITEMS.register("ammo_bag",()->new BonusItem(null));
     public static final RegistryObject<Item> CUSTOM_GUN = ITEMS.register("custom_gun", () -> new GunItem("custom"));
     public static final RegistryObject<Item> GRENADE = ITEMS.register("grenade", GrenadeItem::new);
     public static final RegistryObject<Item> TEXTURE_KIT = ITEMS.register("texture_kit",()->new Item(new Item.Properties().stacksTo(1)){
@@ -34,6 +36,7 @@ public final class Content {
             return net.minecraft.world.InteractionResultHolder.sidedSuccess(p.getItemInHand(hand),level.isClientSide);
         }
     });
+    public static final Map<String,RegistryObject<Block>> PERK_MACHINES=new LinkedHashMap<>();
     public static final RegistryObject<Block> PLAYER_SPAWNER = block("player_spawner", () -> new MarkerBlock("player"));
     public static final RegistryObject<Block> ZOMBIE_SPAWNER = block("zombie_spawner", () -> new MarkerBlock("zombie"));
     public static final RegistryObject<Block> SPIDER_SPAWNER = block("spider_spawner", () -> new MarkerBlock("spider"));
@@ -53,9 +56,11 @@ public final class Content {
     public static final int TEXTURE_SLOTS = 32;
     public static final List<RegistryObject<Block>> TEXTURE_BLOCKS = new ArrayList<>();
     static {
-        for (String name : List.of("pistol", "assault_rifle", "heavy_rifle", "light_rifle", "sniper_rifle", "rocket_launcher")) {
+        for (String name : List.of("pistol", "assault_rifle", "heavy_rifle", "light_rifle", "sniper_rifle", "rocket_launcher", "battle_rifle", "bolt_action_rifle", "raygun", "service_rifle", "bullpup_rifle", "magnum")) {
             GUNS.put(name, ITEMS.register(name, () -> new GunItem(name)));
         }
+        for(var bonus:Bonuses.Kind.values())BONUSES.put(bonus,ITEMS.register(bonus.id()+"_bonus",()->new BonusItem(bonus)));
+        for(var kind:Perks.Kind.values())PERK_MACHINES.put(kind.id,block(kind.id+"_machine",()->new PerkMachine(kind)));
         for (int i = 0; i < TEXTURE_SLOTS; i++) {
             final int slot=i;
             String name = "texture_" + i;
@@ -72,7 +77,7 @@ public final class Content {
         }
         TABS.register("classic", () -> CreativeModeTab.builder().title(Component.literal("ZombieRool Classic"))
             .icon(() -> new ItemStack(GUNS.get("pistol").get())).displayItems((params, out) -> {
-                GUNS.values().forEach(g -> out.accept(g.get())); out.accept(GRENADE.get());out.accept(TEXTURE_KIT.get());
+                BONUSES.values().forEach(i->out.accept(i.get()));out.accept(AMMO_BAG.get());PERK_MACHINES.values().forEach(b->out.accept(b.get()));GUNS.values().forEach(g -> out.accept(g.get())); out.accept(GRENADE.get());out.accept(TEXTURE_KIT.get());
                 for (var b : List.of(PLAYER_SPAWNER, ZOMBIE_SPAWNER, SPIDER_SPAWNER, RESTRICT, OBSTACLE, WEAPON,BARRICADE)) out.accept(b.get());
                 for(var b:BLOCKS.getEntries())if(b.getId().getPath().startsWith("texture_")&&!b.getId().getPath().endsWith("_water"))out.accept(b.get());
             }).build());
@@ -80,7 +85,7 @@ public final class Content {
     private static BlockBehaviour.Properties decor() { return BlockBehaviour.Properties.of().strength(2).sound(SoundType.STONE); }
     private static RegistryObject<Block> block(String name, Supplier<Block> factory) {
         var result = BLOCKS.register(name, factory);
-        ITEMS.register(name, () -> result.get() instanceof DoorBlock?new DoubleHighBlockItem(result.get(),new Item.Properties()):new BlockItem(result.get(), new Item.Properties()));
+        ITEMS.register(name, () -> (result.get() instanceof DoorBlock||result.get() instanceof PerkMachine)?new DoubleHighBlockItem(result.get(),new Item.Properties()):new BlockItem(result.get(), new Item.Properties()));
         return result;
     }
     public static void register(IEventBus bus) {

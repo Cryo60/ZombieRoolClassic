@@ -32,11 +32,13 @@ Les **Buyable Weapon** et **Buyable Obstacle** ont un panneau de réglages en cr
 
 Le **Texture Kit** offre 32 slots, des dossiers, les presets des décors ZombieRool, l'import PNG par glisser-déposer, un éditeur de pixels et d'animations, les sons et l'opacité. Formes : cube, escalier, dalle, barrière, muret, vitre, porte, tête, eau et item. Les textures du monde sont envoyées aux joueurs du serveur.
 
-Les sprites du Bureau sont intégrés localement pour Pistol, Assault Rifle, Heavy Rifle, Light Rifle, Sniper Rifle, Rocket Launcher et Grenade. Les sons de tir Minecraft sont provisoires. Les PNG des packs de guns doivent mesurer **exactement 16×16** ; cette limite ne concerne pas le texture kit.
+Les sprites du Bureau sont intégrés localement pour Pistol, Assault Rifle, Heavy Rifle, Light Rifle, Sniper Rifle, Rocket Launcher et Grenade, ainsi que Battle Rifle, Bolt Action Rifle, Service Rifle, Bullpup Rifle (rafales de trois), Magnum et Raygun. Les sons de tir Minecraft sont provisoires. Les PNG des packs de guns doivent mesurer **exactement 16×16** ; cette limite ne concerne pas le texture kit.
 
 Le catalogue créatif Classic fonctionne sans le système d'onglets de Legacy4J. La musique vanilla est remplacée par `zombie_soundtrack` en boucle dans le monde, jamais dans le menu. Les sons fournis pour les achats, le début de partie, les explosions et les tirs améliorés sont intégrés.
 
 [Guide de création](docs/CREATOR.md) · [API Java, Lua et guns](docs/API.md) · [Exemples](examples/)
+
+Les machines à perks occupent deux blocs et nécessitent du courant redstone pour acheter. Les cinq perks, les quatre bonus collectifs, la barre de projectiles et la prise en charge des armes/outils vanilla sont détaillés dans le guide de création. Les menus et interactions disposent des traductions anglaise et française.
 
 ## Règles fixes
 
@@ -61,5 +63,7 @@ Les dossiers `texture`, `textures`, `sound` et `sounds` restent exclus de Git, y
 ```powershell
 python tools/prepare_assets.py --guns "C:/chemin/Classic/item" --zombierool "D:/Dev/ZombieRool" --minecraft "C:/chemin/client-1.20.1.jar"
 ```
+
+Pour les façades des perks conservées localement, exécuter aussi `java tools/PreparePerkAssets.java`. Les originaux sont dans `local-assets/texture/perks/`.
 
 Le code, les modèles, les langues, les définitions et la liste des presets sont versionnés ; les images et sons privés ne le sont pas.

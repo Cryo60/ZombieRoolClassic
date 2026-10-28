@@ -7,7 +7,7 @@ import net.minecraftforge.eventbus.api.*;
 /** Events are posted on MinecraftForge.EVENT_BUS on the logical server thread. API v1. */
 public final class ClassicEvents {
     private ClassicEvents() {}
-    public enum PurchaseKind { MYSTERY_BOX, PACK_A_PUNCH, WEAPON, OBSTACLE }
+    public enum PurchaseKind { MYSTERY_BOX, PACK_A_PUNCH, WEAPON, OBSTACLE, PERK }
     @Cancelable public static final class Purchase extends Event {
         private final ServerPlayer player;
         private final PurchaseKind kind;

@@ -33,7 +33,7 @@ public final class ShopBlock extends BaseEntityBlock {
                 shop.item = p.getMainHandItem().copyWithCount(1); shop.setChanged();
             }
             if(p.getMainHandItem().getItem() instanceof BlockItem block){if(block.getBlock()!=this){shop.mimic=block.getBlock().defaultBlockState();shop.setChanged();level.sendBlockUpdated(pos,state,state,3);level.updateNeighborsAt(pos,this);}return InteractionResult.CONSUME;}
-            net.minecraftforge.network.NetworkHooks.openScreen(p,new SimpleMenuProvider((id,inv,viewer)->new ShopMenu(id,inv,pos,weapon,shop.price,shop.channels,shop.redstoneMode,shop.item),Component.literal(weapon?"Arme murale":"Obstacle achetable")),buffer->{buffer.writeBlockPos(pos);buffer.writeBoolean(weapon);buffer.writeVarInt(shop.price);buffer.writeUtf(shop.channels,128);buffer.writeVarInt(shop.redstoneMode);buffer.writeItem(shop.item);});
+            net.minecraftforge.network.NetworkHooks.openScreen(p,new SimpleMenuProvider((id,inv,viewer)->new ShopMenu(id,inv,pos,weapon,shop.price,shop.channels,shop.redstoneMode,shop.item),Text.of(weapon?"Arme murale":"Obstacle achetable")),buffer->{buffer.writeBlockPos(pos);buffer.writeBoolean(weapon);buffer.writeVarInt(shop.price);buffer.writeUtf(shop.channels,128);buffer.writeVarInt(shop.redstoneMode);buffer.writeItem(shop.item);});
             return InteractionResult.CONSUME;
         }
         return InteractionResult.CONSUME;

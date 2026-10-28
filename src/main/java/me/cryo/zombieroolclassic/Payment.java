@@ -24,7 +24,7 @@ public final class Payment {
             var stack = player.getInventory().getItem(i);
             if (alternative(stack)) { stack.shrink(1); player.getInventory().setChanged();paid(player); return true; }
         }
-        Match.tell(player, "Il faut " + flesh + " chairs putréfiées, ou 1 lingot de fer, patate ou carotte."); return false;
+        Match.tell(player, net.minecraft.network.chat.Component.translatable("zrc.payment.cost",flesh)); return false;
     }
     private static void paid(ServerPlayer player){player.serverLevel().playSound(null,player.blockPosition(),Content.BUY.get(),net.minecraft.sounds.SoundSource.PLAYERS,.6f,1);}
     public static void remove(ServerPlayer player, Item item, int amount) {

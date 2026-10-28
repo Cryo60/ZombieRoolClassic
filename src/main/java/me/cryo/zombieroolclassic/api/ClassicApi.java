@@ -32,6 +32,10 @@ public final class ClassicApi {
         var stack=GunItem.stack(id); GunItem.prepare(level,stack); return stack;
     }
     public static void reloadPacks(ServerLevel level) { serverThread(level); Packs.reload(level); }
+    public static boolean grantPerk(ServerPlayer p,Perks.Kind kind){serverThread(p.serverLevel());boolean granted=Perks.grant(p,Objects.requireNonNull(kind));Network.inventory(p);return granted;}
+    public static Set<Perks.Kind> perks(ServerPlayer p){serverThread(p.serverLevel());var result=EnumSet.noneOf(Perks.Kind.class);for(var kind:Perks.Kind.values())if(Perks.has(p,kind))result.add(kind);return Set.copyOf(result);}
+    public static void activateBonus(ServerLevel level,Bonuses.Kind kind,int seconds){serverThread(level);Bonuses.activate(level,Objects.requireNonNull(kind),seconds);}
+    public static int bonusTicks(ServerLevel level,Bonuses.Kind kind){serverThread(level);return Bonuses.remaining(level,Objects.requireNonNull(kind));}
     public static int points(ServerPlayer p){serverThread(p.serverLevel());return Loadout.wallet(p);}
     public static void addPoints(ServerPlayer p,int amount){serverThread(p.serverLevel());Loadout.credit(p,amount);Network.inventory(p);}
     public static Set<Integer> unlockedChannels(ServerLevel level){serverThread(level);return Set.copyOf(Match.get(level).unlockedChannels);}

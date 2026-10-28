@@ -18,23 +18,23 @@ public final class ShopScreen extends AbstractContainerScreen<ShopMenu> {
     }
     @Override protected void init(){
         super.init();panel.init();
-        price=new EditBox(font,leftPos+95,topPos+38,70,20,Component.literal("Prix"));price.setMaxLength(6);price.setValue(Integer.toString(menu.price));price.setFilter(s->s.matches("[0-9]*"));addRenderableWidget(price);
+        price=new EditBox(font,leftPos+95,topPos+38,70,20,Text.of("Prix"));price.setMaxLength(6);price.setValue(Integer.toString(menu.price));price.setFilter(s->s.matches("[0-9]*"));addRenderableWidget(price);
         if(menu.weapon){
-            addRenderableWidget(CycleButton.<Integer>builder(mode->Component.literal(switch(mode){case 1->"Continu";case 2->"Impulsion";default->"Désactivé";})).withValues(0,1,2).withInitialValue(redstone).create(leftPos+25,topPos+69,206,20,Component.literal("Redstone"),(b,value)->redstone=value));
+            addRenderableWidget(CycleButton.<Integer>builder(mode->Text.of(switch(mode){case 1->"Continu";case 2->"Impulsion";default->"Désactivé";})).withValues(0,1,2).withInitialValue(redstone).create(leftPos+25,topPos+69,206,20,Text.of("Redstone"),(b,value)->redstone=value));
         }else{
-            channels=new EditBox(font,leftPos+95,topPos+70,136,20,Component.literal("Canaux"));channels.setMaxLength(128);channels.setValue(menu.channels);channels.setHint(Component.literal("1,2,3"));addRenderableWidget(channels);
+            channels=new EditBox(font,leftPos+95,topPos+70,136,20,Text.of("Canaux"));channels.setMaxLength(128);channels.setValue(menu.channels);channels.setHint(Text.of("1,2,3"));addRenderableWidget(channels);
         }
-        addRenderableWidget(Button.builder(Component.literal("Enregistrer"),b->{
+        addRenderableWidget(Button.builder(Text.of("Enregistrer"),b->{
             try{int amount=Integer.parseInt(price.getValue());if(amount>100000)throw new IllegalArgumentException();if(channels!=null)Channels.parse(channels.getValue());Network.shop(menu.containerId,menu.pos,amount,channels==null?"":channels.getValue(),redstone);}
-            catch(IllegalArgumentException ex){error="Prix ou canaux invalides";}
+            catch(IllegalArgumentException ex){error=Text.string("Prix ou canaux invalides");}
         }).bounds(leftPos+60,topPos+104,136,20).build());
     }
     @Override protected void renderBg(GuiGraphics g,float partial,int mx,int my){panel.render(g,mx,my,partial);if(menu.weapon)for(var slot:menu.slots){int x=leftPos+slot.x-1,y=topPos+slot.y-1;g.fill(x,y,x+18,y+18,0xFF373737);g.fill(x+1,y+1,x+17,y+17,0xFF8B8B8B);g.fill(x+1,y+17,x+18,y+18,0xFFFFFFFF);g.fill(x+17,y+1,x+18,y+18,0xFFFFFFFF);}}
     @Override protected void renderLabels(GuiGraphics g,int mx,int my){
-        g.drawCenteredString(font,menu.weapon?"Arme murale":"Obstacle achetable",imageWidth/2,14,0xFFFFFF);
-        g.drawString(font,"Prix",25,44,0xFFFFFF);
-        if(menu.weapon){g.drawString(font,"Arme",180,28,0xFFFFFF);g.drawString(font,"Choisir une arme dans l'inventaire",25,129,0xFFFFFF);}
-        else g.drawString(font,"Canaux",25,76,0xFFFFFF);
+        g.drawCenteredString(font,Text.of(menu.weapon?"Arme murale":"Obstacle achetable"),imageWidth/2,14,0xFFFFFF);
+        g.drawString(font,Text.of("Prix"),25,44,0xFFFFFF);
+        if(menu.weapon){g.drawString(font,Text.of("Arme"),180,28,0xFFFFFF);g.drawString(font,Text.of("Choisir une arme dans l'inventaire"),25,129,0xFFFFFF);}
+        else g.drawString(font,Text.of("Canaux"),25,76,0xFFFFFF);
         if(!error.isEmpty())g.drawString(font,error,25,menu.weapon?225:135,0xFFFF6666);
     }
     @Override public void render(GuiGraphics g,int mx,int my,float partial){renderBackground(g);super.render(g,mx,my,partial);renderTooltip(g,mx,my);}

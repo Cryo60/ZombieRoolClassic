@@ -20,6 +20,15 @@ public final class LiveTextures {
             var atlas=mc.getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS);var sprite=atlas.getSprite(new ResourceLocation(Content.ID,"block/texture_0"));
             int width=org.lwjgl.opengl.GL11.glGetTexLevelParameteri(org.lwjgl.opengl.GL11.GL_TEXTURE_2D,0,org.lwjgl.opengl.GL11.GL_TEXTURE_WIDTH),height=org.lwjgl.opengl.GL11.glGetTexLevelParameteri(org.lwjgl.opengl.GL11.GL_TEXTURE_2D,0,org.lwjgl.opengl.GL11.GL_TEXTURE_HEIGHT);
             try(var pixels=new NativeImage(width,height,false)){pixels.downloadTexture(0,false);if(sprite.contents().width()<64||pixels.getPixelRGBA(sprite.getX(),sprite.getY())!=0x80332211)throw new IllegalStateException("Atlas pixel or reserved dimensions mismatch");}
+            for(var perk:Perks.Kind.values())for(String half:List.of("lower","upper")){
+                var id=new ResourceLocation(Content.ID,"block/perk_"+perk.id+"_"+half);var face=atlas.getSprite(id);
+                if(!face.contents().name().equals(id)||face.contents().width()!=16||face.contents().height()!=16)throw new IllegalStateException("Missing 16x16 perk face: "+id);
+            }
+            for(String gun:List.of("battle_rifle","bolt_action_rifle","service_rifle","bullpup_rifle","magnum","raygun")){
+                var id=new ResourceLocation(Content.ID,"item/"+gun);var icon=atlas.getSprite(id);if(!icon.contents().name().equals(id)||icon.contents().width()!=16||icon.contents().height()!=16)throw new IllegalStateException("Missing 16x16 gun sprite: "+id);
+            }
+            try(var stream=mc.getResourceManager().open(new ResourceLocation("ammo","textures/font/rockets.png"));var rockets=NativeImage.read(stream)){if(rockets.getWidth()!=33||rockets.getHeight()!=90)throw new IllegalStateException("Invalid rocket HUD sheet");}
+            com.mojang.logging.LogUtils.getLogger().info("Classic asset smoke passed: ten 16x16 perk faces, six 16x16 guns and rocket HUD sheet");
             reconcile(Set.of());com.mojang.logging.LogUtils.getLogger().info("Classic live atlas GPU smoke passed: texture and opacity updated without a resource reload");
         }catch(Exception ex){throw new IllegalStateException("Classic live atlas GPU smoke failed",ex);}
         mc.execute(mc::stop);

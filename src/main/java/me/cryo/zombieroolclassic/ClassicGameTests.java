@@ -23,6 +23,24 @@ public final class ClassicGameTests {
     public static final class CancelPurchase {
         @SubscribeEvent public void cancel(ClassicEvents.Purchase e) { e.setCanceled(true); }
     }
+    @GameTest(template="empty",timeoutTicks=100,batch="sandbox")
+    public static void luaIsolation(GameTestHelper h){
+        var budget=new LuaScripts.Budget();var globals=LuaScripts.sandbox(budget);
+        for(String key:List.of("os","io","luajava","debug","package","require","load","loadfile","dofile","getmetatable","setmetatable","pcall","xpcall","coroutine","string"))h.assertTrue(globals.get(key).isnil(),"Forbidden Lua capability: "+key);
+        h.assertTrue(globals.finder==null&&globals.undumper==null&&globals.STDIN==null,"No resource finder, binary loader or host input");
+        for(String code:List.of("while true do end","local s='a'; for i=1,40 do s=s..s end","table.insert({},1); local s='a'; for i=1,40 do s=s..s end","function f(n) return 1+f(n+1) end; f(0)","local t={}; for i=1,5000 do table.insert(t,i) end")){
+            var b=new LuaScripts.Budget();var g=LuaScripts.sandbox(b);boolean stopped=false;b.reset();try{g.load(code).call();}catch(LuaScripts.ScriptLimit expected){stopped=true;}h.assertTrue(stopped,"Malicious workload must be stopped: "+code);
+        }
+        budget.reset();globals.load("local t={}; table.insert(t,2); table.insert(t,3); normal=table.concat(t,','); number='wave '..4").call();
+        h.assertTrue(globals.get("normal").tojstring().equals("2,3")&&globals.get("number").tojstring().equals("wave 4"),"Safe Lua tables and numeric concatenation remain usable");
+        boolean binary=false;try{globals.load(new java.io.ByteArrayInputStream(new byte[]{27,76,117,97}),"binary","b",globals);}catch(Exception expected){binary=true;}h.assertTrue(binary,"Binary Lua chunks are rejected");
+        var old=org.luaj.vm2.LuaString.s_metatable;
+        try{var other=new org.luaj.vm2.Globals();var pack=new org.luaj.vm2.LuaTable();pack.set("loaded",new org.luaj.vm2.LuaTable());other.set("package",pack);other.load(new org.luaj.vm2.lib.StringLib());var b=new LuaScripts.Budget();var g=LuaScripts.sandbox(b);boolean stopped=false;b.reset();try{g.load("return ('a'):rep(1000000000)").call();}catch(LuaScripts.ScriptLimit expected){stopped=true;}h.assertTrue(stopped,"Another mod's StringLib must not expose unbounded native allocation");}finally{org.luaj.vm2.LuaString.s_metatable=old;}
+        var shared=new LuaScripts.Budget(h.getLevel());var aggregate=LuaScripts.sandbox(shared);var work=aggregate.load("local x=0;for i=1,4000 do x=x+i end");boolean aggregateStopped=false;
+        for(int callback=0;callback<20;callback++){shared.reset();try{work.call();}catch(LuaScripts.ScriptLimit expected){aggregateStopped=true;break;}}
+        h.assertTrue(aggregateStopped,"Repeated callbacks share a dimension-wide tick budget");
+        h.succeed();
+    }
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void gameplayContract(GameTestHelper helper) throws Exception {
         var level=helper.getLevel(); var player=FakePlayerFactory.getMinecraft(level);
@@ -65,7 +83,7 @@ public final class ClassicGameTests {
         helper.assertTrue(globals.get("os").isnil() && globals.get("io").isnil() && globals.get("luajava").isnil() && globals.get("loadfile").isnil(),"Lua capabilities restricted");
         budget.reset(); globals.load("function on_wave_start(wave) value = wave * 2 end").call();
         budget.reset(); globals.get("on_wave_start").call(org.luaj.vm2.LuaValue.valueOf(3)); helper.assertTrue(globals.get("value").toint()==6,"Lua callbacks execute");
-        boolean aborted=false; budget.reset(); try { globals.load("while true do end").call(); } catch(LuaError expected) { aborted=true; }
+        boolean aborted=false; budget.reset(); try { globals.load("while true do end").call(); } catch(LuaScripts.ScriptLimit expected) { aborted=true; }
         helper.assertTrue(aborted,"Lua infinite loops must be interrupted");
         boolean rejected=false; try { new GunSpec("bad","Bad","beam",1,2,1,1,1,0,false,0); } catch(IllegalArgumentException expected) { rejected=true; }
         helper.assertTrue(rejected,"Gun actions are restricted");
@@ -196,7 +214,46 @@ public final class ClassicGameTests {
             var instant=origin.offset(0,0,16);level.setBlockAndUpdate(instant,Content.WEAPON.get().defaultBlockState());var instantShop=(ShopBlock.Data)level.getBlockEntity(instant);instantShop.item=GunItem.stack("sniper_rifle");instantShop.price=10;
             for(int z=-3;z<0;z++)for(int y=0;y<3;y++)level.setBlock(instant.offset(0,y,z),Blocks.AIR.defaultBlockState(),2|16|32);player.setPos(instant.getX()+.5,instant.getY(),instant.getZ()-2);player.setYRot(0);player.setXRot(25);int walletBefore=Loadout.wallet(player);Interaction.release(player);Interaction.use(player,false);
             helper.assertTrue(!Loadout.owned(player,instantShop.item).isEmpty()&&Loadout.wallet(player)==walletBefore-10&&!Interaction.holding(player),"One F press instantly purchases a wall weapon without a progress hold");Interaction.use(player,true);helper.assertTrue(Loadout.wallet(player)==walletBefore-10,"Holding F after an instant purchase does not pay repeatedly");Interaction.release(player);
+            // New match mechanics are checked while the restoration journal is active.
+            player.setHealth(20);var kept=GunItem.stack("magnum");kept.getOrCreateTag().putInt("ClassicAmmo",3);player.getInventory().setItem(0,kept);player.getInventory().selected=0;Loadout.data(player).putInt("grenades",1);Loadout.wave(player);
+            helper.assertTrue(player.getMainHandItem()==kept&&GunItem.ammo(kept,GunItem.spec(level,kept))==3&&Loadout.grenades(player)==2,"Next round preserves weapon and clip, adding one grenade");
+            var machinePos=origin.offset(30,0,8);level.setBlockAndUpdate(machinePos.below(),Blocks.STONE.defaultBlockState());level.setBlock(machinePos,Blocks.AIR.defaultBlockState(),2|16|32);level.setBlock(machinePos.above(),Blocks.AIR.defaultBlockState(),2|16|32);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,new ItemStack(Content.PERK_MACHINES.get("juggernog").get()));
+            player.getMainHandItem().getItem().useOn(new net.minecraft.world.item.context.UseOnContext(player,net.minecraft.world.InteractionHand.MAIN_HAND,new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(machinePos.below()).add(0,.5,0),net.minecraft.core.Direction.UP,machinePos.below(),false)));
+            helper.assertTrue(level.getBlockState(machinePos).getBlock() instanceof PerkMachine&&level.getBlockState(machinePos.above()).getValue(PerkMachine.HALF)==net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER,"Perk item places both halves and survives updates");
+            var machine=(PerkMachine)level.getBlockState(machinePos).getBlock();int balance=Loadout.wallet(player);machine.purchase(player,machinePos.above());helper.assertTrue(Loadout.wallet(player)==balance&&!Perks.has(player,Perks.Kind.JUGGERNOG),"Unpowered machine must not charge or grant a perk");
+            level.setBlockAndUpdate(machinePos.above().east(),Blocks.REDSTONE_BLOCK.defaultBlockState());helper.assertTrue(PerkMachine.powered(level,machinePos),"Redstone power at the upper half powers the whole machine");machine.purchase(player,machinePos.above());
+            helper.assertTrue(player.getMaxHealth()==26&&Perks.has(player,Perks.Kind.JUGGERNOG)&&Loadout.wallet(player)==balance-Perks.price(level,Perks.Kind.JUGGERNOG),"Juggernog grants exactly three extra hearts after one payment");machine.purchase(player,machinePos);helper.assertTrue(Loadout.wallet(player)==balance-Perks.price(level,Perks.Kind.JUGGERNOG),"Duplicate perk does not charge twice");
+            level.removeBlock(machinePos.above().east(),false);helper.assertTrue(Perks.has(player,Perks.Kind.JUGGERNOG),"Purchased effect survives a power cut");
+            Perks.grant(player,Perks.Kind.SPEED_COLA);helper.assertTrue(player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED)>.1&&Perks.reloadTicks(player,40)==26,"Speed Cola increases speed and shortens reload");
+            var damageEvent=new net.minecraftforge.event.entity.living.LivingHurtEvent(Content.ZOMBIE.get().create(level),level.damageSources().playerAttack(player),4);Perks.grant(player,Perks.Kind.DOUBLE_TAP);Events.combat(damageEvent);helper.assertTrue(damageEvent.getAmount()==8,"Double Tap doubles damage");
+            Perks.grant(player,Perks.Kind.PHD_FLOPPER);for(var source:List.of(level.damageSources().fall(),level.damageSources().inFire(),level.damageSources().explosion(null,null))){var hit=new net.minecraftforge.event.entity.living.LivingHurtEvent(player,source,9);Events.combat(hit);helper.assertTrue(hit.isCanceled(),"PhD blocks fall, fire and explosion damage");}
+            player.getInventory().setItem(0,kept);kept.getOrCreateTag().putInt("ClassicReserve",0);helper.assertTrue(Bonuses.ammoBag(player)&&GunItem.reserve(kept,GunItem.spec(level,kept))==7,"Ammo bag grants one base magazine to the held weapon");
+            Bonuses.activate(level,Bonuses.Kind.MAX_AMMO,30);helper.assertTrue(GunItem.ammo(kept,GunItem.spec(level,kept))==7&&GunItem.reserve(kept,GunItem.spec(level,kept))==42&&Loadout.grenades(player)==4,"Max Ammo fills clip, reserve and grenades");
+            Bonuses.activate(level,Bonuses.Kind.DOUBLE_POINTS,2);helper.assertTrue(Bonuses.remaining(level,Bonuses.Kind.DOUBLE_POINTS)==40,"Timed bonus starts at configured duration");
+            var killed=Content.ZOMBIE.get().create(level);var drops=new java.util.ArrayList<ItemEntity>();Events.drops(new net.minecraftforge.event.entity.living.LivingDropsEvent(killed,level.damageSources().playerAttack(player),drops,0,false));helper.assertTrue(drops.stream().filter(e->e.getItem().is(Items.ROTTEN_FLESH)).mapToInt(e->e.getItem().getCount()).sum()==2,"Double Points doubles physical flesh drops");
+            ((net.minecraft.world.level.storage.ServerLevelData)level.getLevelData()).setGameTime(level.getGameTime()+40);helper.assertTrue(Bonuses.remaining(level,Bonuses.Kind.DOUBLE_POINTS)==0,"Timed bonus expires exactly");
+            Bonuses.activate(level,Bonuses.Kind.INSTANT_KILL,30);damageEvent.setAmount(1);Events.combat(damageEvent);helper.assertTrue(damageEvent.getAmount()>1000000,"Instant Kill overrides ordinary hit damage");
+            var nukeVictim=Content.ZOMBIE.get().create(level);nukeVictim.setPos(machinePos.getX(),machinePos.getY(),machinePos.getZ());level.addFreshEntity(nukeVictim);int preNuke=Loadout.wallet(player);Bonuses.activate(level,Bonuses.Kind.NUKE,30);helper.assertTrue(!nukeVictim.isAlive()&&Loadout.wallet(player)==preNuke+20,"Nuke clears enemies and credits twenty flesh");
+            for(var item:List.of(Items.IRON_SWORD,Items.IRON_AXE,Items.BOW,Items.CROSSBOW,Items.IRON_PICKAXE,Items.IRON_SHOVEL,Items.IRON_HOE,Items.SHIELD)){
+                var stack=new ItemStack(item);int vanillaMax=stack.getMaxDamage();helper.assertTrue(vanillaMax!=60,"Untouched vanilla items keep original durability outside match");VanillaArsenal.prepare(stack);helper.assertTrue(stack.getMaxDamage()==60,"Every supported vanilla weapon and shield has sixty durability in Classic");stack.setDamageValue(30);helper.assertTrue(stack.getBarWidth()==7,"Vanilla durability bar reflects Classic limit");
+            }
+            var magnet=new ItemEntity(level,player.getX()+.5,player.getY()-4,player.getZ(),new ItemStack(Items.ROTTEN_FLESH));magnet.setDeltaMovement(0,-.2,0);magnet.getPersistentData().putUUID("ClassicKillOwner",player.getUUID());for(int i=0;i<8;i++)FleshAttraction.pull(magnet,player);helper.assertTrue(magnet.isNoGravity()&&magnet.getDeltaMovement().y>0,"Owned flesh rises toward its owner despite its initial fall");
+            helper.assertTrue(GunSpec.BUILTIN.get("bullpup_rifle").burstLength()==3&&GunSpec.BUILTIN.get("service_rifle").burstLength()==3&&GunSpec.BUILTIN.get("raygun").action().equals("ray"),"Expanded weapon actions are registered");
+            Perks.clear(player);Bonuses.clear(level);
+            var burst=GunItem.stack("bullpup_rifle");player.getInventory().setItem(0,burst);player.getCooldowns().removeCooldown(burst.getItem());GunItem.fire(player);
+            for(int shot=0;shot<2;shot++){((net.minecraft.world.level.storage.ServerLevelData)level.getLevelData()).setGameTime(level.getGameTime()+2);burst.getItem().inventoryTick(burst,level,player,0,true);}
+            helper.assertTrue(GunItem.ammo(burst,GunItem.spec(level,burst))==27,"One bullpup trigger consumes exactly three rounds across server ticks");
+            var rayPoint=origin.offset(50,1,20);for(var cell:BlockPos.betweenClosed(rayPoint.offset(-3,-1,-3),rayPoint.offset(3,3,3)))level.setBlock(cell,cell.getY()<rayPoint.getY()?Blocks.STONE.defaultBlockState():Blocks.AIR.defaultBlockState(),2|16|32);
+            var direct=Content.ZOMBIE.get().create(level);direct.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(100);direct.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR).setBaseValue(0);direct.setHealth(100);direct.setPos(rayPoint.getX()+.5,rayPoint.getY(),rayPoint.getZ()+.5);level.addFreshEntity(direct);
+            var ray=Content.EXPLOSIVE.get().create(level);var rayTag=new net.minecraft.nbt.CompoundTag();rayTag.putBoolean("rocket",true);rayTag.putBoolean("ray",true);rayTag.putInt("fuse",50);rayTag.putFloat("damage",6);ray.readAdditionalSaveData(rayTag);ray.setOwner(player);ray.setPos(direct.position());ray.onHit(new net.minecraft.world.phys.EntityHitResult(direct,direct.position().add(0,1,0)));
+            helper.assertTrue(Math.abs(direct.getHealth()-94)<.01,"Raygun body impact deals its weak six damage once");direct.discard();
+            var ground=Content.ZOMBIE.get().create(level);ground.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(100);ground.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR).setBaseValue(0);ground.setHealth(100);ground.setPos(rayPoint.getX()+1.5,rayPoint.getY(),rayPoint.getZ()+.5);level.addFreshEntity(ground);
+            ray=Content.EXPLOSIVE.get().create(level);ray.readAdditionalSaveData(rayTag);ray.setOwner(player);ray.setPos(rayPoint.getX()+.5,rayPoint.getY()+.1,rayPoint.getZ()+.5);ray.onHit(new net.minecraft.world.phys.BlockHitResult(new net.minecraft.world.phys.Vec3(rayPoint.getX()+.5,rayPoint.getY(),rayPoint.getZ()+.5),net.minecraft.core.Direction.UP,rayPoint.below(),false));
+            helper.assertTrue(ground.getHealth()<82,"Raygun ground impact deals substantially stronger area damage");ground.discard();
+            Perks.grant(player,Perks.Kind.JUGGERNOG);Bonuses.activate(level,Bonuses.Kind.INSTANT_KILL,30);
             level.setBlockAndUpdate(solid,Blocks.DIAMOND_BLOCK.defaultBlockState());match.stop();
+            helper.assertTrue(player.getMaxHealth()==20&&Perks.mask(player)==0&&Bonuses.remaining(level,Bonuses.Kind.INSTANT_KILL)==0,"Stopping a match removes perk modifiers and bonuses");
             helper.assertTrue(!match.active&&level.getBlockState(solid).is(Blocks.GOLD_BLOCK),"Stopping a started match restores the map in place");
             for(var root:doubles)helper.assertTrue(level.getBlockState(root).is(Blocks.CHEST),"Inactive chests are restored after the match");
         }finally{level.players().remove(player);if(match.active)match.stop();}

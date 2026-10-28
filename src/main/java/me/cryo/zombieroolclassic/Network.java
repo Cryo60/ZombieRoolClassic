@@ -12,13 +12,13 @@ import java.util.*;
 import java.util.function.Supplier;
 
 public final class Network {
-    private static final String VERSION = "5";
+    private static final String VERSION = "6";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(new ResourceLocation(Content.ID, "classic"), () -> VERSION, VERSION::equals, VERSION::equals);
     private static final Gson GSON = new Gson();
     public record Reload() {}
     public record Fire() {}
     public record Action(int kind) {}
-    public record InventoryState(int flesh,int grenades,int progress,boolean holding,String prompt){}
+    public record InventoryState(int flesh,int grenades,int progress,boolean holding,net.minecraft.network.chat.Component prompt,int perks,int doublePoints,int instantKill){}
     public record State(boolean active, int wave, int enemies, int waitTicks, boolean fog, float near, float far) {}
     public record Manifest(String specs, int count, String kit) {}
     public record Asset(String path, byte[] data) {}
@@ -40,12 +40,12 @@ public final class Network {
         CHANNEL.registerMessage(3, Asset.class, (p,b) -> { b.writeUtf(p.path, 160); b.writeByteArray(p.data); }, b -> new Asset(b.readUtf(160), b.readByteArray(65536)),
             (p,c) -> client(c, () -> ClientHooks.asset(p)), Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(4,KitRequest.class,(p,b)->{b.writeUtf(p.action,16);b.writeVarInt(p.slot);b.writeUtf(p.value,160);b.writeByteArray(p.png);},b->new KitRequest(b.readUtf(16),b.readVarInt(),b.readUtf(160),b.readByteArray(65536)),(p,c)->{
-            var context=c.get();context.enqueueWork(()->{var player=context.getSender();if(player!=null)try{TextureKit.request(player,p);}catch(Exception e){Match.tell(player,"Texture kit : "+e.getMessage());}});context.setPacketHandled(true);
+            var context=c.get();context.enqueueWork(()->{var player=context.getSender();if(player!=null)try{TextureKit.request(player,p);}catch(Exception e){Match.tell(player,net.minecraft.network.chat.Component.literal("Texture kit: ").append(Text.of(e.getMessage()==null?"Error":e.getMessage())));}});context.setPacketHandled(true);
         },Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(5,Menu.class,(p,b)->b.writeUtf(p.kind,160),b->new Menu(b.readUtf(160)),(p,c)->client(c,()->ClientHooks.menu(p.kind)),Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(6,Fire.class,(p,b)->{},b->new Fire(),(p,c)->{var context=c.get();context.enqueueWork(()->{var player=context.getSender();if(player!=null)GunItem.fire(player);});context.setPacketHandled(true);},Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(7,Action.class,(p,b)->b.writeVarInt(p.kind),b->new Action(b.readVarInt()),(p,c)->{var ctx=c.get();ctx.enqueueWork(()->{var player=ctx.getSender();if(player==null)return;switch(p.kind){case 0->Interaction.use(player,false);case 1->Interaction.use(player,true);case 2->Interaction.release(player);case 3->Interaction.grenade(player);}});ctx.setPacketHandled(true);},Optional.of(NetworkDirection.PLAY_TO_SERVER));
-        CHANNEL.registerMessage(8,InventoryState.class,(p,b)->{b.writeVarInt(p.flesh);b.writeVarInt(p.grenades);b.writeVarInt(p.progress);b.writeBoolean(p.holding);b.writeUtf(p.prompt,512);},b->new InventoryState(b.readVarInt(),b.readVarInt(),b.readVarInt(),b.readBoolean(),b.readUtf(512)),(p,c)->client(c,()->{ClientState.flesh=p.flesh;ClientState.grenades=p.grenades;ClientState.progress=p.progress;ClientState.holding=p.holding;ClientState.prompt=p.prompt;}),Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(8,InventoryState.class,(p,b)->{b.writeVarInt(p.flesh);b.writeVarInt(p.grenades);b.writeVarInt(p.progress);b.writeBoolean(p.holding);b.writeComponent(p.prompt);b.writeVarInt(p.perks);b.writeVarInt(p.doublePoints);b.writeVarInt(p.instantKill);},b->new InventoryState(b.readVarInt(),b.readVarInt(),b.readVarInt(),b.readBoolean(),b.readComponent(),b.readVarInt(),b.readVarInt(),b.readVarInt()),(p,c)->client(c,()->{ClientState.flesh=p.flesh;ClientState.grenades=p.grenades;ClientState.progress=p.progress;ClientState.holding=p.holding;ClientState.prompt=p.prompt;ClientState.perks=p.perks;ClientState.doublePoints=p.doublePoints;ClientState.instantKill=p.instantKill;}),Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(9,KitMetadata.class,(p,b)->b.writeUtf(p.json,131072),b->new KitMetadata(b.readUtf(131072)),(p,c)->client(c,()->ClientHooks.kitMetadata(p.json)),Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(10,ShopSettings.class,(p,b)->{b.writeVarInt(p.container);b.writeBlockPos(p.pos);b.writeVarInt(p.price);b.writeUtf(p.channels,128);b.writeVarInt(p.redstone);},b->new ShopSettings(b.readVarInt(),b.readBlockPos(),b.readVarInt(),b.readUtf(128),b.readVarInt()),(p,c)->{
             var ctx=c.get();ctx.enqueueWork(()->{var player=ctx.getSender();if(player==null||!(player.containerMenu instanceof ShopMenu menu)||menu.containerId!=p.container||!menu.pos.equals(p.pos)||!menu.stillValid(player)||p.price<0||p.price>100000||p.redstone<0||p.redstone>2)return;
@@ -59,7 +59,7 @@ public final class Network {
     }
     private static void registerCreatorPackets(){
         CHANNEL.registerMessage(11,SpawnerSettings.class,(p,b)->{b.writeBlockPos(p.pos);b.writeUtf(p.start,128);b.writeUtf(p.stop,128);},b->new SpawnerSettings(b.readBlockPos(),b.readUtf(128),b.readUtf(128)),(p,c)->{
-            var context=c.get();context.enqueueWork(()->{var player=context.getSender();if(player==null||!player.isCreative()||!player.hasPermissions(2)||Match.get(player.serverLevel()).active||player.distanceToSqr(p.pos.getX()+.5,p.pos.getY()+.5,p.pos.getZ()+.5)>64||!(player.level().getBlockState(p.pos).getBlock() instanceof MarkerBlock))return;try{Channels.configure(player.serverLevel(),p.pos,p.start,p.stop);}catch(IllegalArgumentException ex){Match.tell(player,"Canaux invalides : "+ex.getMessage());}});context.setPacketHandled(true);
+            var context=c.get();context.enqueueWork(()->{var player=context.getSender();if(player==null||!player.isCreative()||!player.hasPermissions(2)||Match.get(player.serverLevel()).active||player.distanceToSqr(p.pos.getX()+.5,p.pos.getY()+.5,p.pos.getZ()+.5)>64||!(player.level().getBlockState(p.pos).getBlock() instanceof MarkerBlock))return;try{Channels.configure(player.serverLevel(),p.pos,p.start,p.stop);}catch(IllegalArgumentException ex){Match.tell(player,Text.of("Canaux invalides").copy().append(": ").append(Text.of(ex.getMessage()==null?"Error":ex.getMessage())));}});context.setPacketHandled(true);
         },Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(12,CatalogItem.class,(p,b)->{b.writeUtf(p.id,128);b.writeVarInt(p.count);},b->new CatalogItem(b.readUtf(128),b.readVarInt()),(p,c)->{
             var context=c.get();context.enqueueWork(()->{var player=context.getSender();if(player==null||!player.isCreative()||Match.get(player.serverLevel()).active)return;var id=ResourceLocation.tryParse(p.id);if(id==null||!id.getNamespace().equals(Content.ID))return;var item=net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(id);if(item==null||item==net.minecraft.world.item.Items.AIR)return;var stack=new net.minecraft.world.item.ItemStack(item,Math.max(1,Math.min(p.count,item.getMaxStackSize())));GunItem.prepare(player.serverLevel(),stack);player.getInventory().add(stack);player.inventoryMenu.broadcastChanges();});context.setPacketHandled(true);
@@ -74,7 +74,7 @@ public final class Network {
     public static void fire(){CHANNEL.sendToServer(new Fire());}
     public static void action(int kind){CHANNEL.sendToServer(new Action(kind));}
     public static void shop(int container,net.minecraft.core.BlockPos pos,int price,String channels,int redstone){CHANNEL.sendToServer(new ShopSettings(container,pos,price,channels,redstone));}
-    public static void inventory(ServerPlayer p){CHANNEL.send(PacketDistributor.PLAYER.with(()->p),new InventoryState(Loadout.wallet(p),Loadout.grenades(p),Interaction.progress(p),Interaction.holding(p),Interaction.prompt(p)));}
+    public static void inventory(ServerPlayer p){CHANNEL.send(PacketDistributor.PLAYER.with(()->p),new InventoryState(Loadout.wallet(p),Loadout.grenades(p),Interaction.progress(p),Interaction.holding(p),Interaction.prompt(p),Perks.mask(p),Bonuses.remaining(p.serverLevel(),Bonuses.Kind.DOUBLE_POINTS),Bonuses.remaining(p.serverLevel(),Bonuses.Kind.INSTANT_KILL)));}
     public static void kit(String action,int slot,String value,byte[] png) {CHANNEL.sendToServer(new KitRequest(action,slot,value,png));}
     public static void menu(ServerPlayer p,String kind){CHANNEL.send(PacketDistributor.PLAYER.with(()->p),new Menu(kind));}
     public static void kitMetadata(ServerPlayer p){CHANNEL.send(PacketDistributor.PLAYER.with(()->p),new KitMetadata(GSON.toJson(TextureKit.metadata(p.serverLevel()))));}

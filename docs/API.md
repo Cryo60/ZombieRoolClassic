@@ -40,6 +40,8 @@ public void discount(ClassicEvents.Purchase event) {
 }
 ```
 
+`ClassicApi.grantPerk(player, Perks.Kind.JUGGERNOG)` accorde un perk à un participant, sans achat ; `perks(player)` renvoie une copie immuable des perks acquis. `activateBonus(level, Bonuses.Kind.DOUBLE_POINTS, 30)` active un bonus collectif ; `bonusTicks(level, kind)` donne sa durée restante. Les bonus instantanés ignorent la durée. Les achats de machines passent par `PurchaseKind.PERK` et peuvent être annulés ou repricés comme les autres achats.
+
 `ClassicApi.tryPayment` suit les événements et les règles de troc. L'appeler seulement après validation complète de la récompense ou de la zone : il débite immédiatement en cas de succès. Il ne donne pas la récompense à la place de l'addon. Une annulation ne débite rien.
 
 ## API Lua
@@ -60,9 +62,9 @@ end
 - `classic.message(text)` : message collectif, 256 caractères maximum.
 - `classic.give(playerName, itemId, count)` : don de 1 à 64 items, résultat booléen. Refus si inventaire plein ou spectateur. Pour un gun, utiliser son identifiant simple ; un seul gun est donné.
 
-Items autorisés : guns natifs ou de packs, `minecraft:rotten_flesh`, `minecraft:iron_nugget`, `minecraft:gunpowder`, `minecraft:arrow`, `minecraft:iron_ingot`, `minecraft:potato`, `minecraft:carrot`, `zombierool_classic:grenade`.
+Items autorisés : guns natifs ou de packs, `minecraft:rotten_flesh`, `minecraft:arrow`, `minecraft:iron_ingot`, `minecraft:potato`, `minecraft:carrot`, `zombierool_classic:grenade`.
 
-Pas d'API Java, réseau, fichiers, modules, `os`, `io` ou `debug`. Limites : 20000 instructions par callback et 32 événements par tick et dimension. Une erreur désactive le script jusqu'au rechargement. Les scripts sont des extensions locales de création, pas un interpréteur général de contenu distant non vérifié.
+Pas d'API Java, réseau, fichiers, modules, `os`, `io` ou `debug`. Limites : 20000 instructions et 50 ms par callback, 64 appels imbriqués, 16 appels API par callback et 32 événements par tick et dimension. Un budget partagé par dimension et tick borne aussi le total à 80000 instructions, 64 appels API et 512 appels natifs, afin que les scripts ne puissent pas multiplier les quotas en déclenchant de nombreux événements. Les budgets persistants par script bornent les chaînes cumulées à 4 Mio (64 Kio par chaîne), les allocations de tables/closures à 4096 et les écritures de tables à 65536. Les bibliothèques de chargement, les chunks binaires, `pcall`/`xpcall`, les métatables, les coroutines et les méthodes de chaînes sont indisponibles. La table sûre propose `table.insert(t, valeur)` en fin de tableau, `table.remove(t)` en fin de tableau et `table.concat(t, séparateur)` ; les appels natifs sont aussi limités. Les accès aux méthodes de chaînes restent bloqués même si un autre mod installe une StringLib globale dans LuaJ. Une erreur désactive le script jusqu'au rechargement. Les scripts sont des extensions locales de création, pas un interpréteur général de contenu distant non vérifié.
 
 ## Packs de guns
 
@@ -85,6 +87,6 @@ Définition : `<monde>/zombierool_classic/guns/<id>.json`. Sprite : `guns/textur
 
 Sprite **exactement 16×16**, PNG décodable, au plus 64 Kio. Modèle item 2D rétro ; aucun modèle 3D, shader ou code Java dans le pack.
 
-Actions : `hitscan` ou `rocket`. Bornes : dégâts `]0,100]`, cooldown `[2,200]` ticks, chargeur `[1,100]`, rechargement `[1,200]` ticks, portée `[1,128]`, dispersion `[0,15]`. Identifiant : `[a-z0-9_]{1,48}`, sans remplacer une arme native. Les refus apparaissent dans les logs et ne bloquent pas les autres packs.
+Actions : `hitscan`, `rocket` ou `ray` (impact direct faible et explosion au sol renforcée). Bornes : dégâts `]0,100]`, cooldown `[2,200]` ticks, chargeur `[1,100]`, rechargement `[1,200]` ticks, portée `[1,128]`, dispersion `[0,15]`. Identifiant : `[a-z0-9_]{1,48}`, sans remplacer une arme native. Les refus apparaissent dans les logs et ne bloquent pas les autres packs.
 
 Définitions et sprites sont synchronisés à la connexion et au rechargement. Les packs utilisent un item générique avec identifiant NBT et variante de modèle attribuée par le serveur, sans redémarrage des registres.

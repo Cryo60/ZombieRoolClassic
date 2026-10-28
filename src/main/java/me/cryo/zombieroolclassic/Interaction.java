@@ -1,5 +1,6 @@
 package me.cryo.zombieroolclassic;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.*;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.phys.*;
@@ -17,6 +18,7 @@ public final class Interaction {
         if(!Loadout.playing(p)||p.isSpectator()||!p.isAlive())return;
         var pos=target(p);if(pos==null){HOLDS.remove(p.getUUID());return;}
         if(COMPLETED.contains(p.getUUID()))return;
+        if(p.serverLevel().getBlockState(pos).getBlock() instanceof PerkMachine machine){if(!held){machine.purchase(p,pos);COMPLETED.add(p.getUUID());}return;}
         if(Purchases.doubleChest(p,pos)){if(!held){MysteryBox.interact(p,pos);COMPLETED.add(p.getUUID());}return;}
         var kind=kind(p,pos);if(kind==null){HOLDS.remove(p.getUUID());return;}
         if(kind!=Kind.REPAIR){
@@ -43,19 +45,19 @@ public final class Interaction {
             case PUNCH -> {Purchases.punch(p,h.pos);HOLDS.remove(p.getUUID());COMPLETED.add(p.getUUID());}
         }
     }
-    public static String prompt(ServerPlayer p){
-        if(!Loadout.playing(p)||p.isSpectator())return "";var pos=target(p);if(pos==null)return "";var level=p.serverLevel();var state=level.getBlockState(pos);
-        if(Defense.repairable(level,pos))return "Press & hold [F] to Rebuild Barrier";
+    public static Component prompt(ServerPlayer p){
+        if(!Loadout.playing(p)||p.isSpectator())return Component.empty();var pos=target(p);if(pos==null)return Component.empty();var level=p.serverLevel();var state=level.getBlockState(pos);
+        if(state.getBlock() instanceof PerkMachine machine)return Perks.has(p,machine.kind)?Component.translatable("zrc.perk.owned",machine.kind.title()):!PerkMachine.powered(level,pos)?Component.translatable("zrc.perk.power"):Component.translatable("zrc.perk.buy",machine.kind.title(),Perks.price(level,machine.kind));
+        if(Defense.repairable(level,pos))return Component.translatable("zrc.prompt.rebuild");
         if(level.getBlockEntity(pos) instanceof ShopBlock.Data data&&state.getBlock() instanceof ShopBlock block){
-            if(!block.weapon)return "Press [F] to Open Door [Cost: "+data.price+"]";
-            if(data.item.isEmpty())return "No weapon configured";
+            if(!block.weapon)return Component.translatable("zrc.prompt.obstacle",data.price);
+            if(data.item.isEmpty())return Component.translatable("zrc.prompt.empty_weapon");
             var owned=Loadout.owned(p,data.item);int cost=data.price+(!owned.isEmpty()&&owned.getOrCreateTag().getBoolean("ClassicPunched")?ClassicMap.get(level).punchPrice:0);
-            String name=data.item.getItem() instanceof GunItem?GunItem.spec(level,data.item).name():data.item.getHoverName().getString();
-            return "Press [F] to "+(owned.isEmpty()?"buy "+name:"refill "+name)+" [Cost: "+cost+"]";
+            return Component.translatable(owned.isEmpty()?"zrc.prompt.weapon":"zrc.prompt.refill",data.item.getHoverName(),cost);
         }
         if(Purchases.doubleChest(p,pos))return MysteryBox.prompt(p,pos);
-        if(state.is(Blocks.ENCHANTING_TABLE))return level.hasNeighborSignal(pos)?"Press [F] to buy Pack A Punch Upgrade [Cost: "+ClassicMap.get(level).punchPrice+"]":"Pack A Punch requires power";
-        return "";
+        if(state.is(Blocks.ENCHANTING_TABLE))return level.hasNeighborSignal(pos)?Component.translatable("zrc.prompt.punch",ClassicMap.get(level).punchPrice):Component.translatable("zrc.prompt.power");
+        return Component.empty();
     }
     public static void grenade(ServerPlayer p){if(!Loadout.playing(p)||p.isSpectator()||p.getCooldowns().isOnCooldown(Content.GRENADE.get()))return;if(Loadout.grenade(p)){ClassicExplosive.launch(p,false,16);p.getCooldowns().addCooldown(Content.GRENADE.get(),12);}}
 }

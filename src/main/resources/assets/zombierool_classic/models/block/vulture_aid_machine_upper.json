@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "zombierool_classic:block/perk_vulture_aid_upper",
+    "side": "minecraft:block/orange_concrete",
+    "top": "minecraft:block/gray_concrete"
+  }
+}

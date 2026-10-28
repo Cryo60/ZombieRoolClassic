@@ -1,5 +1,6 @@
 .gradle/
 build/
+build-verification/
 run/
 run-server/
 run-gametest/

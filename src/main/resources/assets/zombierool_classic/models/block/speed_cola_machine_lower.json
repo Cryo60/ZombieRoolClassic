@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "zombierool_classic:block/perk_speed_cola_lower",
+    "side": "minecraft:block/lime_concrete",
+    "top": "minecraft:block/gray_concrete"
+  }
+}

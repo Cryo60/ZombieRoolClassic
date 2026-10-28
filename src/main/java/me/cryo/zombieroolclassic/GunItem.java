@@ -29,7 +29,7 @@ public final class GunItem extends Item {
     }
     public static void prepare(ServerLevel level, ItemStack stack) {
         if (!(stack.getItem() instanceof GunItem)) return;
-        var spec = spec(level, stack); stack.setHoverName(Component.literal(spec.name()+(stack.getOrCreateTag().getBoolean("ClassicPunched")?" [Pack-a-Punch]":"")));
+        var spec = spec(level, stack); stack.setHoverName((GunSpec.BUILTIN.containsKey(spec.id())?Component.translatable("item."+Content.ID+"."+spec.id()):Component.literal(spec.name())).append(stack.getOrCreateTag().getBoolean("ClassicPunched")?" [Pack-a-Punch]":""));
         if (spec.model() > 0) stack.getOrCreateTag().putInt("CustomModelData", spec.model());
     }
     public static int ammo(ItemStack stack, GunSpec spec) { return Math.max(0, Math.min(spec.magazine(), stack.getOrCreateTag().contains("ClassicAmmo") ? stack.getTag().getInt("ClassicAmmo") : spec.magazine())); }
@@ -47,12 +47,19 @@ public final class GunItem extends Item {
         if (ammo(stack, spec) >= spec.magazine() || stack.getOrCreateTag().contains("ClassicReload")) return;
         int available=reserve(stack,spec);
         if (!p.isCreative() && available == 0) { Match.tell(p,"Réserve vide : rachète des munitions au mur."); return; }
-        stack.getOrCreateTag().putLong("ClassicReload", p.level().getGameTime() + spec.reloadTicks());
+        int ticks=Perks.reloadTicks(p,spec.reloadTicks());stack.getOrCreateTag().putInt("ClassicReloadTicks",ticks);
+        stack.getOrCreateTag().putLong("ClassicReload", p.level().getGameTime() + ticks);
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.PLAYERS, .5f, 1.5f);
     }
     @Override public void inventoryTick(ItemStack stack, Level level, Entity owner, int slot, boolean selected) {
         if (!(owner instanceof ServerPlayer p)) return;
         prepare(p.serverLevel(), stack);
+        var tag=stack.getOrCreateTag();
+        if(!selected||tag.contains("ClassicReload")){tag.remove("ClassicBurst");}
+        else if(tag.getInt("ClassicBurst")>0&&level.getGameTime()>=tag.getLong("ClassicBurstAt")){
+            if(ammo(stack,spec(level,stack))>0||p.isCreative())shoot(p,stack,true);
+            else tag.remove("ClassicBurst");
+        }
         if (stack.getOrCreateTag().contains("ClassicReload") && level.getGameTime() >= stack.getTag().getLong("ClassicReload")) {
             var spec = spec(level, stack);
             int needed = spec.magazine() - ammo(stack, spec), n = p.isCreative() ? needed : Math.min(needed, reserve(stack,spec));
@@ -60,14 +67,18 @@ public final class GunItem extends Item {
             stack.getOrCreateTag().remove("ClassicReload");
         }
     }
-    private static void shoot(ServerPlayer p, ItemStack stack) {
-        if (p.getCooldowns().isOnCooldown(stack.getItem()) || stack.getOrCreateTag().contains("ClassicReload")) return;
+    private static void shoot(ServerPlayer p, ItemStack stack) {shoot(p,stack,false);}
+    private static void shoot(ServerPlayer p,ItemStack stack,boolean burst) {
+        if ((!burst&&p.getCooldowns().isOnCooldown(stack.getItem())) || stack.getOrCreateTag().contains("ClassicReload")) return;
         var spec = spec(p.level(), stack);
         if (ammo(stack, spec) == 0 && !p.isCreative()) { reload(p); return; }
-        p.getCooldowns().addCooldown(stack.getItem(), spec.cooldown());
+        if(!burst){p.getCooldowns().addCooldown(stack.getItem(), spec.cooldown());stack.getOrCreateTag().putInt("ClassicBurst",spec.burstLength()-1);}
+        else stack.getOrCreateTag().putInt("ClassicBurst",stack.getOrCreateTag().getInt("ClassicBurst")-1);
+        stack.getOrCreateTag().putLong("ClassicBurstAt",p.level().getGameTime()+2);
         if (!p.isCreative()) stack.getOrCreateTag().putInt("ClassicAmmo", ammo(stack, spec) - 1);
         var level = p.serverLevel(); float damage = spec.damage() * (stack.getOrCreateTag().getBoolean("ClassicPunched") ? 2 : 1);
         if (spec.action().equals("rocket")) ClassicExplosive.launch(p, true, damage);
+        else if(spec.action().equals("ray"))ClassicExplosive.launchRay(p,damage);
         else {
             Vec3 from = p.getEyePosition(), look = p.getLookAngle();
             double spread = spec.spread() * .017453;

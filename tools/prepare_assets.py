@@ -54,7 +54,14 @@ def main():
     parser.add_argument("--sounds",type=Path)
     parser.add_argument("--classic",type=Path,default=Path.home()/"Desktop/Classic")
     args = parser.parse_args()
-    if (args.classic/"ammo/font/bar.json").exists():
+    archive=args.classic/"AmmoBar_ResourcePack_1.20.1.zip"
+    if archive.exists():
+        with zipfile.ZipFile(archive) as pack:
+            for name in ("font/bar.json","textures/font/bullets.png","textures/font/grenades.png","textures/font/rockets.png"):
+                key="assets/ammo/"+name
+                if key in pack.namelist():
+                    target=ROOT/"src/main/resources/assets/ammo"/name;target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(pack.read(key))
+    elif (args.classic/"ammo/font/bar.json").exists():
         write(ROOT/"src/main/resources/assets/ammo/font/bar.json",json.loads((args.classic/"ammo/font/bar.json").read_text()))
         for source in (args.classic/"ammo/textures/font").glob("*.png"):
             target=ROOT/"src/main/resources/assets/ammo/textures/font"/source.name;target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(source,target)
@@ -85,11 +92,11 @@ def main():
     item("barricaded_door","zombierool_classic:block/lower_door")
     write(ASSETS/"blockstates/broken_door.json",{"variants":{"":{"model":"zombierool_classic:block/broken_door"}}})
     write(ASSETS/"models/block/broken_door.json",{"textures":{"particle":"minecraft:block/oak_planks"},"elements":[]})
-    guns = ["pistol", "assault_rifle", "heavy_rifle", "light_rifle", "sniper_rifle", "rocket_launcher", "grenade"]
+    guns = ["pistol", "assault_rifle", "heavy_rifle", "light_rifle", "sniper_rifle", "rocket_launcher", "grenade", "battle_rifle", "bolt_action_rifle", "service_rifle", "bullpup_rifle", "magnum", "raygun"]
     for name in guns:
         item(name)
-        if args.guns:
-            source = args.guns / f"{name}.png"
+        source=(args.guns/f"{name}.png") if args.guns and (args.guns/f"{name}.png").exists() else args.classic/f"{name}.png"
+        if source.exists():
             raw = source.read_bytes()
             if struct.unpack(">II", raw[16:24]) != (16, 16):
                 raise ValueError(f"{source}: expected exactly 16x16")
@@ -203,12 +210,16 @@ def main():
         en[f"item.zombierool_classic.texture_{i}_bucket"]=f"Texture {i+1} water bucket"
     for name in ("player_spawner", "zombie_spawner", "spider_spawner", "restrict", "buyable_weapon", "buyable_obstacle"):
         en[f"block.zombierool_classic.{name}"] = name.replace("_", " ").title()
-    write(ASSETS / "lang/en_us.json", en)
+    saved_en=ASSETS/"lang/en_us.json"
+    if saved_en.exists():en.update(json.loads(saved_en.read_text(encoding="utf-8")))
+    write(saved_en,en)
     fr = dict(en)
     fr.update({"key.zombierool_classic.catalog": "Catalogue creatif Classic", "key.zombierool_classic.reload": "Recharger", "key.zombierool_classic.menu": "Menu Classic", "item.zombierool_classic.texture_kit": "Kit de textures"})
-    write(ASSETS / "lang/fr_fr.json", fr)
+    saved_fr=ASSETS/"lang/fr_fr.json"
+    if saved_fr.exists():fr.update(json.loads(saved_fr.read_text(encoding="utf-8")))
+    write(saved_fr,fr)
     for locale in ("fr_fr","en_us"):
-        path=ASSETS/f"lang/{locale}.json";values=json.loads(path.read_text(encoding="utf-8"));values.update({"key.zombierool_classic.interact":"Interagir / réparer","key.zombierool_classic.grenade":"Lancer une grenade","block.zombierool_classic.barricaded_door":"Barricaded Door"});write(path,values)
+        path=ASSETS/f"lang/{locale}.json";values=json.loads(path.read_text(encoding="utf-8"));values.update({"key.zombierool_classic.interact":"Interagir / réparer" if locale=="fr_fr" else "Interact / rebuild","key.zombierool_classic.grenade":"Lancer une grenade" if locale=="fr_fr" else "Throw grenade","block.zombierool_classic.barricaded_door":"Barricaded Door"});write(path,values)
     listing=[f"zombierool_classic:{g}" for g in guns]+[f"zombierool_classic:{b}" for b in ("texture_kit","player_spawner","zombie_spawner","spider_spawner","restrict","buyable_weapon","buyable_obstacle","barricaded_door")]
     listing += [f"zombierool_classic:texture_{i}{suffix}" for i in range(32) for suffix in ("","_stairs","_slab","_fence","_wall","_pane","_door","_head","_bucket","_item")]
     write(ASSETS/"creative_tab_listing.json",[{"id":"zombierool_classic:classic","name":{"text":"ZombieRool Classic"},"icon":"legacy:icon/tools","listing":listing}])

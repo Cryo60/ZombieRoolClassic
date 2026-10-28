@@ -92,3 +92,18 @@ Le texture kit, ses modifications d'image/opacité et la connexion à une sauveg
 Avec plusieurs emplacements, la Mystery Box se déplace après un seuil aléatoire de 4 à 12 achats comme ZR. Le tirage de déplacement affiche un œil de l'Ender, rembourse la monnaie ou l'objet de troc, puis active un autre coffre ; l'ancien redevient du bois. Avec un seul emplacement, elle reste utilisable sur place.
 
 Un clic droit créatif sur un buyable avec un bloc en main applique uniquement le mimic. Main vide ouvre les réglages. Les fences, vitres fines et barreaux mimics se connectent aux voisins affichés. En créatif, portes vanilla, barricades et obstacles achetables sont traversables.
+
+
+## Machines à perks et bonus
+
+Le catalogue Classic, catégorie Création, contient cinq machines : Juggernog, Double Tap, Speed Cola, PhD Flopper et Vulture Aid. Chaque item place les deux blocs d'une machine orientée vers le joueur. Prévoir un sol solide et deux cases libres. Alimenter **l'une des deux moitiés** par redstone pour autoriser un achat avec F. Couper le courant bloque les nouveaux achats ; un effet déjà acheté reste acquis jusqu'à la mort ou à la fin de partie. Un perk ne se cumule pas avec lui-même.
+
+En créatif, un clic droit ouvre le panneau Legacy4J de prix pour ce type de machine. Les prix par défaut, en chair putréfiée, sont 25 / 20 / 30 / 20 / 30 dans l'ordre ci-dessus. `/zrc perk price juggernog 25` modifie aussi le prix de toutes les machines Juggernog du monde, partie arrêtée. Un lingot, une patate ou une carotte paie toujours un achat à lui seul.
+
+Les effets : +3 cœurs ; dégâts ×2 ; déplacement +20 % et temps de recharge ×0,65 ; immunité chute/feu/explosion ; 20 % de chance de sac de munitions par ennemi tué. Le sac réservé au tueur donne un chargeur de réserve à son arme tenue (8 flèches pour arc/arbalète).
+
+Un ennemi tué par un participant a 5 % de chance de lâcher un bonus collectif aléatoire. Double Points et Instant Kill durent 30 secondes par défaut ; Nuke tue les ennemis présents et crédite 20 chairs à chaque participant ; Max Ammo remplit chargeurs, réserves, flèches et quatre grenades. `/zrc bonus double_points 45` permet de tester une durée différente ; les autres identifiants sont `instant_kill`, `nuke`, `max_ammo`.
+
+Le pistol est donné au début de partie et au retour après une mort. Les survivants gardent leurs armes et munitions au changement de manche, avec une grenade supplémentaire (maximum quatre). Les outils/armes vanilla et le bouclier distribués en partie ont 60 points de durabilité. Le Pack-a-Punch ne leur ajoute pas Incassable.
+
+L'anglais est la langue de référence ; choisir Français dans les options Minecraft traduit aussi les menus, interactions et compteurs Classic. Les noms des armes de packs restent ceux définis par leur auteur.
