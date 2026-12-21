@@ -1,69 +1,66 @@
 # ZombieRool Classic
 
-Mod autonome Minecraft **1.20.1 / Forge 47.4.10 / Java 17**. Legacy4J **1.8.6 LTS** et Factory API **2.2.9** sont requis. La compatibilité avec les maps du mod ZombieRool original est hors périmètre.
+ZombieRool Classic is a standalone round-based zombie survival mod for **Minecraft Java Edition 1.20.1**, **Forge 47.4.10 or later**, and **Java 17**. It requires **Legacy4J 1.8.6 LTS** and **Factory API 2.2.9**.
 
-## Jouer et créer
+When I was a kid, I ran my own version of ZombieRool for my friends in Minecraft: Xbox 360 Edition. I made myself invisible, spawned zombies by hand, and watched my friends try to survive. Classic brings that minigame to Java Edition, with Legacy4J menus and the mod running the waves.
 
-- **K** : menu Classic, avec les panneaux et la navigation natifs de Legacy4J.
-- **V** : catalogue créatif Classic indépendant (armes, création, texture kit, recherche et pages). Il est aussi accessible depuis K et le bouton « Classic » de l'inventaire créatif. Clic pour un item, Maj + clic pour une pile.
-- **R** : recharger ; rechargement automatique à zéro. Réserve virtuelle = chargeur de base × 6.
-- **F** : acheter, récupérer l'arme tirée par la Mystery Box, améliorer ou réparer (maintenir).
-- **G** : grenade. Quatre au départ, maximum quatre ; une récupérée à chaque manche.
-- **Clic gauche** : tirer ; maintien pour les armes automatiques. Appuyer sur F pour acheter au mur, enlever un obstacle, améliorer ou utiliser la Mystery Box. Maintenir F uniquement pour réparer.
-- En créatif, placer un **Player Spawner** et un **Zombie Spawner** ou **Spider Spawner**, puis démarrer depuis le menu ou `/zrc start`.
-- Les joueurs éliminés perdent leur équipement de partie et reviennent à la manche suivante. Si toute l'équipe est éliminée, la partie se termine.
-- Le journal remet la map et les inventaires de création à leur état d'avant partie **sans déconnexion**.
+[ZombieRool](https://github.com/Cryo60/ZombieRool) is my main project, with a broader set of survival and map-making systems. Classic runs as a separate mod and uses maps made for Classic.
 
-Les zombies utilisent les déplacements et attaques Minecraft et ciblent le joueur valide le plus proche sans limite de distance. Ils ne brûlent pas au soleil, mais restent vulnérables au feu. Les spiders sont de petits crawlers bondissants sans gaz. **Restrict** est un mur invisible en survie, visible à 40 % en créatif ; les marqueurs de spawners n'ont aucune collision. Aucun bloc Path n'est nécessaire.
+## Install and play
 
-La chair apparaît au sol et doit être ramassée par le tueur ; les autres joueurs ne peuvent pas la prendre. Le HUD conserve la hotbar, l'XP et les cœurs Legacy4J ; munitions et grenades remplacent nourriture et armure. Les manches ne produisent pas de messages dans le chat ni de compteur d'ennemis. Le son `next_wave_zombie` se termine avant la reprise des apparitions.
+1. Download the mod JAR from the [latest GitHub release](https://github.com/Cryo60/ZombieRoolClassic/releases/latest).
+2. Put it in the `mods` folder of a Forge 1.20.1 profile alongside the Forge builds of Legacy4J and Factory API.
+3. Launch Minecraft and open **Castle**, **Classic**, **Pizzeria**, or **Village** in **Singleplayer**. The release JAR imports these four maps on first launch and leaves existing saves in place.
+4. Press **K** to open the Classic menu and choose **Start game**. The chat prompt shows your configured key.
 
-## Achats
+## Controls
 
-La chair tombe au sol puis glisse progressivement vers son propriétaire dans un rayon de douze blocs ; le crédit reste lié au ramassage et les autres joueurs ne peuvent pas la prendre. Aucun XP ne tombe. Deux slots d'armes sont autorisés en partie ; le pistol est redonné au début de chaque manche. Les portes vanilla détruites deviennent des passages invisibles bloquant les joueurs et se réparent en trois secondes avec F. Les Barricaded Doors reprennent les stages 5 à 0 de ZR et se réparent planche par planche, avec un son à chaque réparation.
+- **K** opens the Classic menu.
+- **V** opens the Classic creative catalogue for weapons, map tools, and the Texture Kit. You can also reach it through the Classic menu or the **Classic** button in the creative inventory. Click for one item or Shift-click for a stack.
+- **Left click** fires your weapon. Hold to fire automatic weapons.
+- **R** reloads. Guns also reload automatically when empty. The virtual reserve holds up to six base magazines.
+- **F** buys wall weapons, clears obstacles, collects Mystery Box weapons, or upgrades your weapon. Hold **F** to repair doors and barricades.
+- **G** throws a grenade. You start with four and recover one per round, up to four.
 
-Commande opérateur : `/zrc flesh add 1000` ajoute mille chairs au compte ; `/zrc flesh` affiche le solde. Le compte est remis à zéro au début de chaque partie.
+## Survive the rounds
 
-Prix par défaut : **10 chairs** pour la Mystery Box et **50** pour le Pack-a-Punch. **Un seul lingot de fer, une patate ou une carotte** peut payer n'importe quel achat ; l'item est consommé. Le troc tenu en main est prioritaire.
+You start with three hearts, a pistol, and two weapon slots. **Mule Kick** unlocks a third slot. Eliminated players lose their match gear and return at the next round if the team survives. When the whole team goes down, the match ends. The match journal restores the map and pre-match inventories without requiring a disconnect.
 
-Les **Buyable Weapon** et **Buyable Obstacle** ont un panneau de réglages en créatif. Les ventes acceptent les armes Classic et l'arsenal Minecraft. Le Pack-a-Punch double les dégâts des guns et améliore les armes Minecraft compatibles, une seule fois.
+Enemies drop one to four pieces of rotten flesh. Flesh moves toward the player who made the kill and is credited when collected. **Double Points** doubles the amount. Enemies also have a 10% chance to drop a carrot, an iron ingot, or a potato. One of these items can pay for a purchase through barter.
 
-## Texture kit et extensions
+Spend flesh on wall weapons, obstacles, perks, the **Mystery Box** (10 flesh by default), or **Pack-a-Punch** (50 flesh by default). Pack-a-Punch doubles firearm damage on the first upgrade and improves compatible vanilla weapons. Upgrades can reach tier five, with each additional tier costing 30 flesh. Operators can check the balance with `/zrc flesh` or grant flesh with `/zrc flesh add 1000`.
 
-Le **Texture Kit** offre 32 slots, des dossiers, les presets des décors ZombieRool, l'import PNG par glisser-déposer, un éditeur de pixels et d'animations, les sons et l'opacité. Formes : cube, escalier, dalle, barrière, muret, vitre, porte, tête, eau et item. Les textures du monde sont envoyées aux joueurs du serveur.
+Zombies use Minecraft movement and attacks and target the nearest eligible player. They survive sunlight and can still burn. Spiders are small jumping crawlers. Destroyed vanilla doors can be repaired in 1.5 seconds, and barricaded doors are repaired one plank at a time. The Legacy4J HUD shows ammunition and grenades in place of food and armor.
 
-Les sprites du Bureau sont intégrés localement pour Pistol, Assault Rifle, Heavy Rifle, Light Rifle, Sniper Rifle, Rocket Launcher et Grenade, ainsi que Battle Rifle, Bolt Action Rifle, Service Rifle, Bullpup Rifle (rafales de trois), Magnum et Raygun. Les sons de tir Minecraft sont provisoires. Les PNG des packs de guns doivent mesurer **exactement 16×16** ; cette limite ne concerne pas le texture kit.
+## Create a map
 
-Le catalogue créatif Classic fonctionne sans le système d'onglets de Legacy4J. La musique vanilla est remplacée par `zombie_soundtrack` en boucle dans le monde, jamais dans le menu. Les sons fournis pour les achats, le début de partie, les explosions et les tirs améliorés sont intégrés.
+- In Creative, place a **Player Spawner** and at least one **Zombie Spawner** or **Spider Spawner**, then start from the Classic menu or with `/zrc start`. Set up at least one enemy spawner that is active at the start. Spawner markers have no collision. Use **Restrict** for barriers that are invisible during play and visible in Creative.
+- Configure **Buyable Weapon** and **Buyable Obstacle** blocks in Creative. Wall buys support Classic and compatible vanilla weapons. Perk machines are two blocks tall and require redstone power.
+- Link floor spikes, ceiling electricity, or wall-mounted fire traps to a powered controller by channel. Set the price, duration, and cooldown on the controller.
+- Use the **Texture Kit** to import PNGs with drag and drop, edit pixels and animations, and configure sounds and opacity. Its 32 slots support blocks, stairs, slabs, fences, walls, panes, doors, heads, water, and items. World textures sync to connected players.
+- Configure built-in firearms and add custom ones in the world's `zombierool_classic/guns/` directory, then run `/zrc reload`. Weapon pack sprites must be exactly **16×16**. Use Lua to script map events.
 
-[Guide de création](docs/CREATOR.md) · [API Java, Lua et guns](docs/API.md) · [Exemples](examples/)
+[Creator guide](docs/CREATOR.md) · [Java and Lua API and weapon packs](docs/API.md) · [Examples](examples/)
 
-Les machines à perks occupent deux blocs et nécessitent du courant redstone pour acheter. Les cinq perks, les quatre bonus collectifs, la barre de projectiles et la prise en charge des armes/outils vanilla sont détaillés dans le guide de création. Les menus et interactions disposent des traductions anglaise et française.
+Classic fixes match rules for day and night, natural mob spawning, fire spread, PvP, and mob damage to the map. The game keeps `keepInventory` enabled and clears match gear on elimination.
 
-## Règles fixes
+## Development
 
-Pas de cycle jour/nuit, pas de spawn naturel, aucun mob autre que les ennemis Classic, pas de propagation du feu, pas de PvP ni de destruction des décors par les mobs. `keepInventory` reste activé pour le moteur mais l'inventaire de partie est explicitement vidé à la mort. Les modifications contraires aux règles sont refusées.
+Open the project in IntelliJ IDEA with Java 17 and the Gradle wrapper. Use the shared Classic run configurations or generate Forge's IntelliJ configurations with `genIntellijRuns`. Regenerate the native configurations after Mixin changes so they include `--mixin.config classic.mixins.json`. To test with a separate client folder, pass `-Pclassic_run_directory=run-ui-qa` to `runClient`.
 
-## Développement
-
-IntelliJ IDEA : ouvrir ce dossier avec le wrapper Gradle et Java 17. Configurations **Classic - Client**, **Classic - Serveur**, **Classic - Compiler**. `gradlew.bat genIntellijRuns` génère les lancements natifs Forge.
-
-Après une modification des mixins, régénérer les lancements natifs IntelliJ avec `genIntellijRuns` : leur configuration doit contenir `--mixin.config classic.mixins.json`. Le lancement partagé **Classic - Client** utilise directement Gradle. Pour isoler un essai client, `-Pclassic_run_directory=run-ui-qa` utilise un autre dossier de jeu.
-
-```powershell
+~~~powershell
 .\gradlew.bat build
 .\gradlew.bat runGameTestServer
 .\gradlew.bat runClient
-```
+~~~
 
-JAR complet : `build/libs/zombierool-classic-0.1.0.jar`, avec LuaJ embarqué. Ne pas distribuer le JAR `slim` seul. Effortless Building, Embeddium et Oculus restent des dépendances de test externes. Les deux derniers sont exclus des lancements Gradle serveur ; `-Pclassic_render_mods=false` les désactive aussi pour le client.
+Distribute the full JAR from `build/libs/`, which includes LuaJ. The file ending in `-slim.jar` is the development artifact. Effortless Building, Embeddium, and Oculus are external test dependencies. Embeddium and Oculus are excluded from Gradle server runs and can be disabled for the development client with `-Pclassic_render_mods=false`.
 
-Les dossiers `texture`, `textures`, `sound` et `sounds` restent exclus de Git, y compris dans les presets. Pour préparer les assets locaux après un clone :
+The repository tracks code, models, translations, definitions, and the preset list. Local PNGs and audio are excluded. To prepare assets from your local sources, run:
 
-```powershell
-python tools/prepare_assets.py --guns "C:/chemin/Classic/item" --zombierool "D:/Dev/ZombieRool" --minecraft "C:/chemin/client-1.20.1.jar"
-```
+~~~powershell
+python tools/prepare_assets.py --guns "C:/path/to/Classic/item" --zombierool "D:/Dev/ZombieRool" --minecraft "C:/path/to/client-1.20.1.jar"
+java tools/PreparePerkAssets.java
+~~~
 
-Pour les façades des perks conservées localement, exécuter aussi `java tools/PreparePerkAssets.java`. Les originaux sont dans `local-assets/texture/perks/`.
-
-Le code, les modèles, les langues, les définitions et la liste des presets sont versionnés ; les images et sons privés ne le sont pas.
+Perk artwork goes in `local-assets/texture/perks/`.
