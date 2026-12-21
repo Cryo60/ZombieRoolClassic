@@ -18,4 +18,4 @@ Kill zombies, pick up their rotten flesh, and spend it on wall weapons, perks, o
 
 Press **V** in Creative to find the spawners, wall buys, traps, and Texture Kit. You can also add weapons with custom textures and script map events in Lua.
 
-[Map-making guide](docs/CREATOR.md) · [Lua and Java API](docs/API.md) · [Examples](examples/) · [Report a bug](https://github.com/Cryo60/ZombieRoolClassic/issues)
+[Map-making guide](docs/CREATOR.md) · [Lua and Java API](docs/API.md) · [Examples](docs/examples/) · [Report a bug](https://github.com/Cryo60/ZombieRoolClassic/issues)

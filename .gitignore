@@ -17,3 +17,7 @@ logs/
 *.wav
 *.mp3
 *.flac
+
+/local-assets/worlds/
+/.run/
+/build-map-fix/
