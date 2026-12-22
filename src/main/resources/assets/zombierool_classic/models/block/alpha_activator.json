@@ -1,0 +1,73 @@
+{
+  "textures": {
+    "face": "zombierool_classic:block/logic_activator",
+    "badge": "minecraft:block/cyan_concrete",
+    "particle": "zombierool_classic:block/logic_activator"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#face"
+        },
+        "south": {
+          "texture": "#face"
+        },
+        "east": {
+          "texture": "#face"
+        },
+        "west": {
+          "texture": "#face"
+        },
+        "up": {
+          "texture": "#face"
+        },
+        "down": {
+          "texture": "#face"
+        }
+      }
+    },
+    {
+      "from": [
+        12,
+        1,
+        -0.01
+      ],
+      "to": [
+        15,
+        4,
+        0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#badge"
+        },
+        "south": {
+          "texture": "#badge"
+        },
+        "east": {
+          "texture": "#badge"
+        },
+        "west": {
+          "texture": "#badge"
+        },
+        "up": {
+          "texture": "#badge"
+        },
+        "down": {
+          "texture": "#badge"
+        }
+      }
+    }
+  ]
+}

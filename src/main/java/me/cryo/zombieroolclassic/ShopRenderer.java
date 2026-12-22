@@ -1,7 +1,6 @@
 package me.cryo.zombieroolclassic;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.blockentity.*;
@@ -42,14 +41,19 @@ public final class ShopRenderer implements BlockEntityRenderer<ShopBlock.Data>{
         var model=mc.getItemRenderer().getModel(data.item,level,mc.player,0);
         var texture=outline(model.getParticleIcon().contents().name());
         var facing=data.getBlockState().getValue(ShopBlock.FACING);
-        pose.pushPose();pose.translate(.5+facing.getStepX()*.503,.5,.5+facing.getStepZ()*.503);
-        pose.mulPose(Axis.YP.rotationDegrees(switch(facing){case NORTH->180;case EAST->90;case WEST->-90;default->0;}));pose.scale(.8f,.8f,.01f);
+        pose.pushPose();
+        pose.translate(.5+facing.getStepX()*.502,.5,.5+facing.getStepZ()*.502);
+        pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-facing.toYRot()));
+        pose.scale(.8f,.8f,1);
         if(texture!=null){
-            var vertex=buffers.getBuffer(RenderType.entityCutoutNoCull(texture));var matrix=pose.last().pose();var normal=pose.last().normal();
-            vertex.vertex(matrix,-.5f,-.5f,0).color(255,255,255,255).uv(0,1).overlayCoords(overlay).uv2(exposed).normal(normal,0,0,1).endVertex();
-            vertex.vertex(matrix,.5f,-.5f,0).color(255,255,255,255).uv(1,1).overlayCoords(overlay).uv2(exposed).normal(normal,0,0,1).endVertex();
-            vertex.vertex(matrix,.5f,.5f,0).color(255,255,255,255).uv(1,0).overlayCoords(overlay).uv2(exposed).normal(normal,0,0,1).endVertex();
-            vertex.vertex(matrix,-.5f,.5f,0).color(255,255,255,255).uv(0,0).overlayCoords(overlay).uv2(exposed).normal(normal,0,0,1).endVertex();
+            // Opaque chalk pixels should write depth. The alpha test discards the background.
+            var vertices=buffers.getBuffer(RenderType.entityCutoutNoCull(texture));
+            var transform=pose.last();
+            int chalkLight=LightTexture.FULL_BRIGHT;
+            vertices.vertex(transform.pose(),-.5f,-.5f,0).color(255,255,255,255).uv(0,1).overlayCoords(overlay).uv2(chalkLight).normal(transform.normal(),0,0,1).endVertex();
+            vertices.vertex(transform.pose(),.5f,-.5f,0).color(255,255,255,255).uv(1,1).overlayCoords(overlay).uv2(chalkLight).normal(transform.normal(),0,0,1).endVertex();
+            vertices.vertex(transform.pose(),.5f,.5f,0).color(255,255,255,255).uv(1,0).overlayCoords(overlay).uv2(chalkLight).normal(transform.normal(),0,0,1).endVertex();
+            vertices.vertex(transform.pose(),-.5f,.5f,0).color(255,255,255,255).uv(0,0).overlayCoords(overlay).uv2(chalkLight).normal(transform.normal(),0,0,1).endVertex();
         }else mc.getItemRenderer().renderStatic(data.item,ItemDisplayContext.FIXED,exposed,overlay,pose,buffers,level,0);
         pose.popPose();
     }

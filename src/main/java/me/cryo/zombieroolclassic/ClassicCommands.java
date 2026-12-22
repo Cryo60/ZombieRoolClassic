@@ -22,6 +22,7 @@ public final class ClassicCommands {
             .then(literal("start").executes(c -> run(c, () -> Match.get(c.getSource().getLevel()).start())))
             .then(literal("stop").executes(c -> run(c, () -> Match.get(c.getSource().getLevel()).stop())))
             .then(literal("reload").executes(c -> run(c, () -> Packs.reload(c.getSource().getLevel()))))
+            .then(literal("spawners").executes(c->EnemySpawns.report(c.getSource())))
             .then(literal("status").executes(c -> { var m = Match.get(c.getSource().getLevel()); c.getSource().sendSuccess(() -> m.active?Component.translatable("zrc.hud.wave",m.wave):Component.translatable("zrc.status.editing"), false); return 1; }))
             .then(literal("fog").then(literal("off").executes(c -> run(c, () -> { var map = ClassicMap.get(c.getSource().getLevel()); map.fogEnabled = false; map.setDirty(); Match.get(c.getSource().getLevel()).sync(); })))
                 .then(argument("near", FloatArgumentType.floatArg(0, 512)).then(argument("far", FloatArgumentType.floatArg(1, 512)).executes(c -> run(c, () -> {

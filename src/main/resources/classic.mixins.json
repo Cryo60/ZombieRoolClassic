@@ -4,7 +4,7 @@
   "package": "me.cryo.zombieroolclassic.mixin",
   "compatibilityLevel": "JAVA_17",
   "refmap": "classic.refmap.json",
-  "mixins": ["FleshPhasingMixin", "ClassicDurabilityMixin", "ChunkMapAccess", "LevelChunkJournalMixin", "WalkNodeMixin", "MatchInventoryMixin", "VirtualArrowsMixin", "CreativeDoorMixin"],
-  "client": ["ReloadHandMixin", "AtlasAccess"],
+  "mixins": ["FleshPhasingMixin", "ClassicDurabilityMixin", "ChunkMapAccess", "LevelChunkJournalMixin", "WalkNodeMixin", "MatchInventoryMixin", "VirtualArrowsMixin", "CreativeDoorMixin", "DefenseTraceMixin", "DefenseArrowMixin", "TridentPickupMixin"],
+  "client": ["ReloadHandMixin", "AtlasAccess", "DoorFadeMixin", "VanillaMusicMixin", "OfficialMapsMixin", "OfficialSaveListMixin"],
   "injectors": {"defaultRequire": 1}
 }

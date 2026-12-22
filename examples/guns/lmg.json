@@ -1,0 +1,16 @@
+{
+  "id": "lmg",
+  "name": "Lmg",
+  "category": "lmg",
+  "action": "hitscan",
+  "damage": 11,
+  "cooldown": 4,
+  "magazine": 60,
+  "reload_ticks": 40,
+  "range": 64,
+  "spread": 1,
+  "automatic": true,
+  "burst": 1,
+  "splash_damage": 0,
+  "splash_radius": 0
+}

@@ -20,11 +20,12 @@ def write(path, value):
     path.write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
-def reserved_png(size, color=(255,255,255,255)):
+def reserved_png(size, color=(255,255,255,255), height=None):
     def chunk(kind, data):
         return struct.pack(">I",len(data))+kind+data+struct.pack(">I",zlib.crc32(kind+data)&0xffffffff)
-    pixels=(b"\x00"+bytes(color)*size)*size
-    return b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",size,size,8,6,0,0,0))+chunk(b"IDAT",zlib.compress(pixels))+chunk(b"IEND",b"")
+    height = size if height is None else height
+    pixels=(b"\x00"+bytes(color)*size)*height
+    return b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",size,height,8,6,0,0,0))+chunk(b"IDAT",zlib.compress(pixels))+chunk(b"IEND",b"")
 
 
 def model(name, parent, textures):
@@ -103,6 +104,8 @@ def main():
             target = ASSETS / f"textures/item/{name}.png"
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, target)
+    item("smg","zombierool_classic:item/light_rifle")
+    item("lmg","zombierool_classic:item/heavy_rifle")
     sounds=args.sounds or (args.guns.parent/"sons" if args.guns else args.classic/"sons")
     events={}
     for name in ("buy","explosion_old","gun_fire_upgraded","start_zombie","zombie_soundtrack","next_wave_zombie"):
@@ -185,11 +188,11 @@ def main():
                 for opened in (False,True):
                     name=f"{base}_door_{'bottom' if half=='lower' else 'top'}_{hinge}{'_open' if opened else ''}"
                     parent=f"minecraft:block/door_{'bottom' if half=='lower' else 'top'}_{hinge}{'_open' if opened else ''}"
-                    model(name,parent,{"top":tex,"bottom":tex})
+                    model(name,parent,{"top":tex+"_door_top","bottom":tex+"_door_bottom"})
                     for facing,angle in {"east":0,"south":90,"west":180,"north":270}.items():
                         door[f"facing={facing},half={half},hinge={hinge},open={str(opened).lower()}"]={"model":f"zombierool_classic:block/{name}","y":angle}
         write(ASSETS / f"blockstates/{base}_door.json",{"variants":door})
-        item(f"{base}_door",tex)
+        item(f"{base}_door",tex+"_door_item")
         loot(f"{base}_head")
         write(ASSETS / f"blockstates/{base}_water.json",{"variants":{"":{"model":f"zombierool_classic:block/{base}_water"}}})
         write(ASSETS / f"models/block/{base}_water.json",{"textures":{"particle":tex}})
@@ -199,6 +202,8 @@ def main():
         path=ASSETS/f"textures/block/texture_{i}.png"
         path.parent.mkdir(parents=True,exist_ok=True)
         path.write_bytes(reserved_png(64))
+        for suffix in ("bottom", "top", "item"):
+            (path.parent/f"texture_{i}_door_{suffix}.png").write_bytes(reserved_png(64,height=128 if suffix=="item" else 64))
     for tag, shape in [("fences", "fence"), ("wooden_fences", "fence"), ("walls", "wall"), ("slabs", "slab"), ("stairs", "stairs")]:
         write(DATA / f"minecraft/tags/blocks/{tag}.json", {"replace": False, "values": [f"zombierool_classic:texture_{i}_{shape}" for i in range(32)]})
     en = {f"item.zombierool_classic.{g}": g.replace("_", " ").title() for g in guns}

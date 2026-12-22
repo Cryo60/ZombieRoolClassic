@@ -32,8 +32,8 @@ public final class ClientHooks {
     private static final Map<String,byte[]> ORIGINAL_ASSETS=new HashMap<>();
     public static byte[] texture(int slot){return ORIGINAL_ASSETS.get("textures/block/texture_"+slot+".png");}
     public static byte[] assetBytes(String path){return ORIGINAL_ASSETS.get(path);}
-    public static void kitMetadata(String json){ClientState.kit=new Gson().fromJson(json,TextureKit.Metadata.class);if(Minecraft.getInstance().screen instanceof LegacyMenus.Kit kit)kit.refresh();}
-    public static void menu(String kind){var mc=Minecraft.getInstance();if(kind.equals("kit"))mc.setScreen(new LegacyMenus.Kit(mc.screen));else if(kind.startsWith("perk:"))mc.setScreen(new LegacyMenus.Perk(mc.screen,kind));else if(kind.startsWith("spawner:"))mc.setScreen(new LegacyMenus.Spawner(mc.screen,kind));else mc.setScreen(new LegacyMenus(mc.screen));}
+    public static void kitMetadata(String json){ClientState.kit=new Gson().fromJson(json,TextureKit.Metadata.class);if(Minecraft.getInstance().screen instanceof LegacyMenus.Kit kit)kit.refresh();if(Minecraft.getInstance().screen instanceof ClassicCatalog catalog)catalog.refresh();if(Minecraft.getInstance().screen instanceof LegacyMenus.KitSettings settings)settings.refresh();}
+    public static void menu(String kind){var mc=Minecraft.getInstance();if(kind.startsWith("trap:"))mc.setScreen(new LegacyMenus.Trap(mc.screen,kind));else if(kind.equals("kit"))mc.setScreen(new LegacyMenus.Kit(mc.screen));else if(kind.startsWith("perk:"))mc.setScreen(new LegacyMenus.Perk(mc.screen,kind));else if(kind.startsWith("spawner:"))mc.setScreen(new LegacyMenus.Spawner(mc.screen,kind));else mc.setScreen(new LegacyMenus(mc.screen));}
     public static void state(Network.State p) {
         boolean changed=ClientState.active!=p.active();ClientState.active = p.active();if(changed){ClientState.showTechnical=false;ClientState.progress=0;ClientState.holding=false;ClientState.prompt=net.minecraft.network.chat.Component.empty();ClientState.perks=ClientState.doublePoints=ClientState.instantKill=0;var mc=Minecraft.getInstance();if(mc.level!=null)mc.levelRenderer.allChanged();} ClientState.wave = p.wave(); ClientState.enemies = p.enemies(); ClientState.wait = p.waitTicks();
         ClientState.fog = p.fog(); ClientState.near = p.near(); ClientState.far = p.far();
@@ -42,8 +42,9 @@ public final class ClientHooks {
         if(p.count()<0||p.count()>96)return;
         expected=p.count();RECEIVED.clear();ORIGINAL_ASSETS.clear();ClientState.guns.clear();
         ClientState.kit=new Gson().fromJson(p.kit(),TextureKit.Metadata.class);
-        var specs=new Gson().fromJson(p.specs(),GunSpec[].class);if(specs.length>64)return;for(var spec:specs)ClientState.guns.put(spec.id(),spec);
+        var specs=new Gson().fromJson(p.specs(),GunSpec[].class);if(specs.length>64+GunSpec.BUILTIN.size())return;for(var spec:specs)ClientState.guns.put(spec.id(),spec);
         if(Minecraft.getInstance().screen instanceof LegacyMenus.Kit kit)kit.refresh();
+        if(Minecraft.getInstance().screen instanceof ClassicCatalog catalog)catalog.refresh();if(Minecraft.getInstance().screen instanceof LegacyMenus.KitSettings settings)settings.refresh();
         if(expected==0)LiveTextures.reconcile(RECEIVED);
     }
     public static void asset(Network.Asset p) {
@@ -61,7 +62,7 @@ public final class ClientHooks {
         while (RELOAD.consumeClick()) if (Minecraft.getInstance().player != null) Network.reload();
         while(MENU.consumeClick())if(Minecraft.getInstance().player!=null&&Minecraft.getInstance().level!=null)menu("main");
         while(CATALOG.consumeClick())ClassicCatalog.open(Minecraft.getInstance().screen);
-        var mc=Minecraft.getInstance();LiveTextures.tick();
+        var mc=Minecraft.getInstance();LiveTextures.tick();DoorFade.tick();
         boolean mapper=mc.player!=null&&mc.player.isCreative()&&!ClientState.active;if(ClientState.showTechnical!=mapper){ClientState.showTechnical=mapper;if(mc.level!=null)mc.levelRenderer.allChanged();}
         boolean down=mc.options.keyAttack.isDown()||(mc.options.keyAttack.getKey().getType()==InputConstants.Type.MOUSE&&GLFW.glfwGetMouseButton(mc.getWindow().getWindow(),mc.options.keyAttack.getKey().getValue())==GLFW.GLFW_PRESS);
         if(mc.player!=null&&mc.screen==null&&down&&mc.player.getMainHandItem().getItem() instanceof GunItem&&(!attackHeld||GunItem.spec(mc.level,mc.player.getMainHandItem()).automatic()))fire();
@@ -79,6 +80,7 @@ public final class ClientHooks {
     }
     @SubscribeEvent public static void attack(InputEvent.InteractionKeyMappingTriggered e){var mc=Minecraft.getInstance();if(e.isAttack()&&mc.player!=null&&mc.player.getMainHandItem().getItem() instanceof GunItem){e.setCanceled(true);e.setSwingHand(false);if(!attackHeld){fire();attackHeld=true;}}}
     @SubscribeEvent public static void music(net.minecraftforge.client.event.sound.PlaySoundEvent e){if(e.getSound()!=null&&e.getSound().getSource()==net.minecraft.sounds.SoundSource.MUSIC&&!e.getSound().getLocation().equals(Content.MUSIC.get().getLocation()))e.setSound(null);}
+    @SubscribeEvent public static void fadedDoors(RenderLevelStageEvent event){DoorFade.render(event);}
     @SubscribeEvent public static void screen(ScreenEvent.Opening e){if(ClientState.active&&(e.getNewScreen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen||e.getNewScreen() instanceof wily.legacy.client.screen.CreativeModeScreen))e.setCanceled(true);}
     @SubscribeEvent public static void overlay(RenderGuiOverlayEvent.Pre e){if(ClientState.active&&(e.getOverlay().id().equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.FOOD_LEVEL.id())||e.getOverlay().id().equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.ARMOR_LEVEL.id())))e.setCanceled(true);}
     @SubscribeEvent public static void door(net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock e){
@@ -86,7 +88,7 @@ public final class ClientHooks {
             e.setUseBlock(net.minecraftforge.eventbus.api.Event.Result.DENY);e.setUseItem(net.minecraftforge.eventbus.api.Event.Result.DENY);e.setCanceled(true);e.setCancellationResult(net.minecraft.world.InteractionResult.FAIL);
         }
     }
-    @SubscribeEvent public static void scroll(InputEvent.MouseScrollingEvent e){var mc=Minecraft.getInstance();if(ClientState.active&&mc.player!=null&&mc.screen==null){e.setCanceled(true);mc.player.getInventory().selected=1-Math.min(1,mc.player.getInventory().selected);}}
+    @SubscribeEvent public static void scroll(InputEvent.MouseScrollingEvent e){var mc=Minecraft.getInstance();if(ClientState.active&&mc.player!=null&&mc.screen==null){e.setCanceled(true);mc.player.getInventory().selected=Math.floorMod(mc.player.getInventory().selected+(e.getScrollDelta()>0?-1:1),Loadout.clientCapacity());}}
     private static final class ClassicMusic extends net.minecraft.client.resources.sounds.AbstractTickableSoundInstance {
         ClassicMusic(){super(Content.MUSIC.get(),net.minecraft.sounds.SoundSource.MUSIC,net.minecraft.util.RandomSource.create());looping=true;delay=0;relative=true;volume=1;attenuation=net.minecraft.client.resources.sounds.SoundInstance.Attenuation.NONE;}
         @Override public void tick(){}
@@ -107,6 +109,8 @@ public final class ClientHooks {
         @SubscribeEvent public static void reloadListener(RegisterClientReloadListenersEvent e){e.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener)resources->{Minecraft.getInstance().execute(ShopRenderer::clearTextures);});}
         @SubscribeEvent public static void keys(RegisterKeyMappingsEvent e) { e.register(RELOAD);e.register(MENU);e.register(CATALOG);e.register(INTERACT);e.register(GRENADE); }
         @SubscribeEvent public static void setup(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent e){e.enqueueWork(()->{
+            BundledWorlds.install(Minecraft.getInstance().gameDirectory.toPath());
+            if(net.minecraftforge.fml.ModList.get().isLoaded("embeddium"))DoorFadeEmbeddium.register();
             wily.factoryapi.util.FactoryGuiElement.HOTBAR.modifiedPost().register(ClassicHud::drawLockedSlots);
             wily.factoryapi.util.FactoryGuiElement.PLAYER_HEALTH.modifiedPost().register(ClassicHud::drawMeters);
             net.minecraft.client.gui.screens.MenuScreens.register(Content.SHOP_MENU.get(),ShopScreen::new);
@@ -115,10 +119,21 @@ public final class ClientHooks {
             for(var fluid:TextureWater.FLUIDS.getEntries())ItemBlockRenderTypes.setRenderLayer(fluid.get(),RenderType.translucent());
         });}
         @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
+            e.registerBlockEntityRenderer(Content.MYSTERY_DATA.get(),MachineRenderers::box);
+            e.registerBlockEntityRenderer(Content.PUNCH_DATA.get(),MachineRenderers::punch);
             e.registerBlockEntityRenderer(Content.SHOP_DATA.get(),ShopRenderer::new);
+            e.registerBlockEntityRenderer(Content.TRAP_DATA.get(),TrapRenderer::new);
             e.registerEntityRenderer(Content.ZOMBIE.get(), ZombieRenderer::new);
             e.registerEntityRenderer(Content.SPIDER.get(), SpiderRenderer::new);
             e.registerEntityRenderer(Content.EXPLOSIVE.get(), ThrownItemRenderer::new);
+        }
+        @SubscribeEvent public static void gameplayModels(ModelEvent.BakingCompleted event){
+            if(!Boolean.getBoolean("classic.atlasSmoke"))return;
+            for(var block:List.of(Content.PERK_MACHINES.get("mule_kick").get(),Content.TRAP_CONTROL.get(),Content.SPIKE_TRAP.get(),Content.ELECTRIC_TRAP.get(),Content.FIRE_TRAP.get()))for(var state:block.getStateDefinition().getPossibleStates()){
+                var model=event.getModels().get(net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(state));
+                if(model==null||model==event.getModelManager().getMissingModel())throw new IllegalStateException("Missing gameplay block model: "+state);
+            }
+            com.mojang.logging.LogUtils.getLogger().info("Classic gameplay models smoke passed: Mule Kick and all trap orientations/states");
         }
         @SubscribeEvent public static void stitched(TextureStitchEvent.Post e){if(e.getAtlas().location().equals(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS)){LiveTextures.reupload();LiveTextures.smokeIfRequested();}}
     }

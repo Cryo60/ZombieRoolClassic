@@ -2,6 +2,7 @@ package me.cryo.zombieroolclassic;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.Difficulty;
 import net.minecraft.server.level.*;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -39,7 +40,7 @@ public final class Match {
         rules.getRule(GameRules.RULE_MOBGRIEFING).set(false, server);
         rules.getRule(GameRules.RULE_DO_IMMEDIATE_RESPAWN).set(true,server);
         server.setPvpAllowed(false);
-        for (var entity : level.getAllEntities()) if (entity instanceof Mob && !Content.enemy(entity)) entity.discard();
+        for (var entity : com.google.common.collect.Lists.newArrayList(level.getAllEntities())) if (entity instanceof Mob && !Content.enemy(entity)) entity.discard();
     }
     public void start() {
         var map = ClassicMap.get(level);
@@ -51,6 +52,7 @@ public final class Match {
         if(java.util.stream.Stream.concat(map.positions("zombie").stream(),map.positions("spider").stream()).noneMatch(pos->Channels.active(level,pos)))throw new IllegalStateException("Aucun Zombie/Spider Spawner actif au départ (canal 0).");
         for (var p : level.players()) if (p.isAlive()&&!p.isSpectator()) { participants.add(p.getUUID()); modes.put(p.getUUID(), p.gameMode.getGameModeForPlayer()); }
         if (participants.isEmpty()) throw new IllegalStateException("Aucun joueur disponible.");
+        level.getServer().setDifficulty(Difficulty.NORMAL, true);
         WorldJournal.begin(level);
         Bonuses.clear(level);active = true; wave = 0; remaining = 0; intermission = 100; spawnClock = 0;
         doorHealth.clear(); brokenDoors.clear();unlockedChannels.clear();MysteryBox.begin(level);
@@ -61,7 +63,7 @@ public final class Match {
     private void equip(ServerPlayer p) {
         p.getInventory().clearContent(); p.setGameMode(GameType.ADVENTURE); p.setHealth(p.getMaxHealth());
         p.getFoodData().eat(20, 1); p.clearFire(); p.removeAllEffects();
-        Loadout.reset(p);var pistol=GunItem.stack("pistol");GunItem.prepare(level,pistol);p.getInventory().setItem(0,pistol);
+        Loadout.reset(p);p.setHealth(p.getMaxHealth());var pistol=GunItem.stack("pistol");GunItem.prepare(level,pistol);p.getInventory().setItem(0,pistol);
         var positions = new ArrayList<>(ClassicMap.get(level).positions("player"));
         positions.removeIf(pos->!Channels.active(level,pos));
         // A map must remain startable even if its only player anchor is gated.
@@ -109,8 +111,7 @@ public final class Match {
             level.getChunkAt(point);
             Mob mob = spider ? Content.SPIDER.get().create(level) : Content.ZOMBIE.get().create(level);
             if (mob == null) return false;
-            mob.moveTo(point.getX() + .5, point.getY() + 1, point.getZ() + .5, 0, 0);
-            if (!level.noCollision(mob)) { mob.discard(); continue; }
+            if (!EnemySpawns.place(level,mob,point)) { mob.discard(); continue; }
             WaveManager.apply(mob,wave);
             mob.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(mob instanceof ClassicZombie?96:64);
             mob.getPersistentData().putBoolean("ClassicWave", true);
@@ -127,7 +128,16 @@ public final class Match {
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new me.cryo.zombieroolclassic.api.ClassicEvents.PlayerEliminated(p));
     }
     public void joined(ServerPlayer p) {
-        if (!active) return;
+        if (!active) {
+            var map = ClassicMap.get(level);
+            if (!map.positions("player").isEmpty()
+                    && (!map.positions("zombie").isEmpty() || !map.positions("spider").isEmpty())) {
+                p.sendSystemMessage(Component.translatable("zrc.chat.start_hint",
+                        Component.keybind("key.zombierool_classic.menu"),
+                        Component.translatable("zrc.ui.start_game")));
+            }
+            return;
+        }
         WorldJournal.rememberPlayer(level,p);
         participants.add(p.getUUID()); modes.putIfAbsent(p.getUUID(), p.gameMode.getGameModeForPlayer()); eliminated.add(p.getUUID());
         p.getInventory().clearContent(); p.setGameMode(GameType.SPECTATOR); sync();
@@ -135,9 +145,10 @@ public final class Match {
     public void stop() {
         if (!active) {WorldJournal.recover(level);sync();return;}
         active = false;
-        MysteryBox.clear(level);Interaction.clear(level);Bonuses.clear(level);
+        MysteryBox.clear(level);Interaction.clear(level);Bonuses.clear(level);Traps.clear(level);
         level.players().forEach(Perks::clear);
-        for (var entity : level.getAllEntities()) if (Content.enemy(entity)) entity.discard();
+        level.players().forEach(Loadout::clearHealth);
+        for (var entity : com.google.common.collect.Lists.newArrayList(level.getAllEntities())) if (Content.enemy(entity)) entity.discard();
         WorldJournal.restore(level);
         enemies.clear(); participants.clear(); eliminated.clear(); modes.clear();unlockedChannels.clear(); remaining = 0; intermission = 0; doorHealth.clear(); brokenDoors.clear(); sync();
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new me.cryo.zombieroolclassic.api.ClassicEvents.MatchEnded(level,wave));

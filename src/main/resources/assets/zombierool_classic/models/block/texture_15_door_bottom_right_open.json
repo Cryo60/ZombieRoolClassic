@@ -1,7 +1,7 @@
 {
   "parent": "minecraft:block/door_bottom_right_open",
   "textures": {
-    "top": "zombierool_classic:block/texture_15",
-    "bottom": "zombierool_classic:block/texture_15"
+    "top": "zombierool_classic:block/texture_15_door_top",
+    "bottom": "zombierool_classic:block/texture_15_door_bottom"
   }
 }

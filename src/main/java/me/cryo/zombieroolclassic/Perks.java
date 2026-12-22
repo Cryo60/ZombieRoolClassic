@@ -8,7 +8,7 @@ import net.minecraft.network.chat.Component;
 /** Match-scoped, server-owned perk effects. Attribute modifiers never change base values. */
 public final class Perks {
     public enum Kind {
-        JUGGERNOG("juggernog",25), DOUBLE_TAP("double_tap",20), SPEED_COLA("speed_cola",30), PHD_FLOPPER("phd_flopper",20), VULTURE_AID("vulture_aid",30);
+        JUGGERNOG("juggernog",25), DOUBLE_TAP("double_tap",20), SPEED_COLA("speed_cola",30), PHD_FLOPPER("phd_flopper",20), VULTURE_AID("vulture_aid",30), MULE_KICK("mule_kick",30);
         public final String id; public final int price;
         Kind(String id,int price){this.id=id;this.price=price;}
         public Component title(){return Component.translatable("perk.zombierool_classic."+id);}
@@ -25,5 +25,5 @@ public final class Perks {
         return true;
     }
     public static int reloadTicks(ServerPlayer p,int ticks){return has(p,Kind.SPEED_COLA)?Math.max(1,Math.round(ticks*.65f)):ticks;}
-    public static void clear(ServerPlayer p){Loadout.data(p).putInt("perks",0);p.getAttribute(Attributes.MAX_HEALTH).removeModifier(HEALTH);p.getAttribute(Attributes.MOVEMENT_SPEED).removeModifier(SPEED);if(p.isAlive())p.setHealth(Math.min(p.getHealth(),p.getMaxHealth()));}
+    public static void clear(ServerPlayer p){if(Loadout.playing(p)&&(mask(p)&1<<Kind.MULE_KICK.ordinal())!=0){p.getInventory().setItem(2,net.minecraft.world.item.ItemStack.EMPTY);if(p.getInventory().selected==2)p.getInventory().selected=0;}Loadout.data(p).putInt("perks",0);p.getAttribute(Attributes.MAX_HEALTH).removeModifier(HEALTH);p.getAttribute(Attributes.MOVEMENT_SPEED).removeModifier(SPEED);if(p.isAlive())p.setHealth(Math.min(p.getHealth(),p.getMaxHealth()));}
 }

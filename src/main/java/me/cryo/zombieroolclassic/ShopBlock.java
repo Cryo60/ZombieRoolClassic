@@ -42,7 +42,9 @@ public final class ShopBlock extends BaseEntityBlock {
         var level=p.serverLevel();
         if (!Match.get((ServerLevel)level).active || p.isSpectator()) return;
         if (weapon) {
+            if(!facesChalk(p,pos))return;
             var result = shop.item.copy();
+            if(result.is(Content.GRENADE.get())){if(Loadout.grenades(p)>=4)return;if(me.cryo.zombieroolclassic.api.ClassicApi.tryPayment(p,me.cryo.zombieroolclassic.api.ClassicEvents.PurchaseKind.WEAPON,shop.price,result)){Loadout.data(p).putInt("grenades",4);shop.purchased();Network.inventory(p);}return;}
             if(result.isEmpty())return;var owned=Loadout.owned(p,result);int cost=shop.price;if(!owned.isEmpty()&&owned.getOrCreateTag().getBoolean("ClassicPunched"))cost+=ClassicMap.get(level).punchPrice;
             if(me.cryo.zombieroolclassic.api.ClassicApi.tryPayment(p,me.cryo.zombieroolclassic.api.ClassicEvents.PurchaseKind.WEAPON,cost,result)){if(!owned.isEmpty()){if(owned.getItem() instanceof GunItem)GunItem.refill(p,owned);else{owned.setDamageValue(0);Loadout.data(p).putInt("arrows",48);}}else Loadout.give(p,result);shop.purchased();}
         } else {
@@ -52,6 +54,8 @@ public final class ShopBlock extends BaseEntityBlock {
             if (positions.size() > 4096) { Match.tell(p, "Obstacle trop grand (4096 blocs maximum)."); return; }
             // Loading and validating the region precede payment and mutation.
             for (var target : positions) level.getChunkAt(target);
+            // Older maps can have channels only on the lower members of one obstacle.
+            if(shop.from==null&&shop.to==null)for(var target:positions)if(level.getBlockEntity(target) instanceof Data member)channels.addAll(Channels.parse(member.channels));
             if (me.cryo.zombieroolclassic.api.ClassicApi.tryPayment(p,me.cryo.zombieroolclassic.api.ClassicEvents.PurchaseKind.OBSTACLE,shop.price,ItemStack.EMPTY)) {
                 Match.get(level).unlockedChannels.addAll(channels);
                 var map = ClassicMap.get((ServerLevel)level);
@@ -61,6 +65,12 @@ public final class ShopBlock extends BaseEntityBlock {
                 level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
             }
         }
+    }
+    public static boolean facesChalk(ServerPlayer p,BlockPos pos){
+        var state=p.level().getBlockState(pos);if(!state.hasProperty(FACING))return false;
+        var facing=state.getValue(FACING);var center=net.minecraft.world.phys.Vec3.atCenterOf(pos);
+        if(p.getEyePosition().subtract(center).dot(net.minecraft.world.phys.Vec3.atLowerCornerOf(facing.getNormal()))<=.5)return false;
+        var hit=p.pick(4.5,1,false);return hit instanceof BlockHitResult block && block.getType()==net.minecraft.world.phys.HitResult.Type.BLOCK && block.getBlockPos().equals(pos);
     }
     /** ZR obstacles are constructed from adjoining obstacle blocks, configured together. */
     public static List<BlockPos> connected(Level level,BlockPos root){
@@ -92,6 +102,9 @@ public final class ShopBlock extends BaseEntityBlock {
             super.saveAdditional(tag);tag.putString("channels",channels); tag.putInt("price", price);tag.putInt("redstoneMode",redstoneMode);tag.putBoolean("emitting",emitting); tag.put("item", item.save(new CompoundTag()));
             if(mimic!=null)tag.put("mimic",net.minecraft.nbt.NbtUtils.writeBlockState(mimic));
             if (from != null) tag.putLong("from", from.asLong()); if (to != null) tag.putLong("to", to.asLong());
+        }
+        @Override public net.minecraft.world.phys.AABB getRenderBoundingBox(){
+            return new net.minecraft.world.phys.AABB(worldPosition).inflate(.0625);
         }
         @Override public CompoundTag getUpdateTag(){return saveWithoutMetadata();}
         @Override public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket(){return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);}

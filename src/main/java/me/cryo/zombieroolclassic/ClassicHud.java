@@ -14,7 +14,7 @@ public final class ClassicHud {
     /** Called inside Factory API's transformed hotbar, before its matrix is restored. */
     public static void drawLockedSlots(GuiGraphics g){
         if(!visible())return;int left=g.guiWidth()/2-90,y=g.guiHeight()-18;
-        for(int slot=2;slot<9;slot++){int x=left+slot*20+4;for(int pixel=0;pixel<10;pixel++){
+        for(int slot=Loadout.clientCapacity();slot<9;slot++){int x=left+slot*20+4;for(int pixel=0;pixel<10;pixel++){
             g.fill(x+pixel,y+pixel,x+pixel+2,y+pixel+2,0xFFFF3333);
             g.fill(x+pixel,y+9-pixel,x+pixel+2,y+11-pixel,0xFFFF3333);
         }}
@@ -40,8 +40,9 @@ public final class ClassicHud {
         int width=g.guiWidth(),height=g.guiHeight(),center=width/2;
         g.drawString(mc.font,Component.translatable("zrc.hud.wave",ClientState.wave),8,8,0xFFFFFF);
         g.drawString(mc.font,Component.translatable("zrc.hud.flesh",ClientState.flesh),8,21,0xFFE0CC88);
+        int barterY=62;var barterItems=new net.minecraft.world.item.Item[]{net.minecraft.world.item.Items.IRON_INGOT,net.minecraft.world.item.Items.CARROT,net.minecraft.world.item.Items.POTATO};int[] barterCounts={ClientState.iron,ClientState.carrot,ClientState.potato};for(int i=0;i<3;i++)if(barterCounts[i]>0){g.renderItem(new net.minecraft.world.item.ItemStack(barterItems[i]),8,barterY);g.drawString(mc.font,"× "+barterCounts[i],28,barterY+4,0xFFFFFF);barterY+=18;}
         int perkY=8;
-        int[] colors={0xFFFF5555,0xFFFFFF55,0xFF55FF55,0xFFDD77FF,0xFFFFAA55};
+        int[] colors={0xFFFF5555,0xFFFFFF55,0xFF55FF55,0xFFDD77FF,0xFFFFAA55,0xFF66CC88};
         for(var perk:Perks.Kind.values())if((ClientState.perks&1<<perk.ordinal())!=0){var name=perk.title();g.drawString(mc.font,name,width-mc.font.width(name)-8,perkY,colors[perk.ordinal()]);perkY+=12;}
         if(ClientState.doublePoints>0){var text=Component.translatable("zrc.hud.bonus",Component.translatable("item.zombierool_classic.double_points_bonus"),(ClientState.doublePoints+19)/20);g.drawString(mc.font,text,8,36,0xFFFFDD55);}
         if(ClientState.instantKill>0){var text=Component.translatable("zrc.hud.bonus",Component.translatable("item.zombierool_classic.instant_kill_bonus"),(ClientState.instantKill+19)/20);g.drawString(mc.font,text,8,48,0xFFFFDD55);}
@@ -57,9 +58,8 @@ public final class ClassicHud {
         capacity=Math.max(1,capacity);
         // One sprite per cartridge, including partial magazines; no rounding to ten states.
         if(energy){
-            // The author's rocket sheet has four eight-pixel cells, with five fill states.
-            int cells=Math.min(4,capacity),filled=(int)Math.ceil(Math.max(0,loaded)*cells/(double)capacity);
-            g.pose().pushPose();g.pose().translate(x+(width-cells*4)/2f,y,0);g.pose().scale(.5f,.5f,1);
+            int cells=capacity,filled=Math.max(0,Math.min(capacity,loaded));
+            g.pose().pushPose();g.pose().translate(x,y,0);g.pose().scale(width/(cells*8f),.5f,1);
             for(int cell=0;cell<cells;cell++)g.blit(ROCKETS,cell*8,0,0,cell<filled?72:0,8,18,33,90);
             g.pose().popPose();return;
         }

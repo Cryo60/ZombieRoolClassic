@@ -1,0 +1,16 @@
+{
+  "id": "assault_rifle",
+  "name": "Assault Rifle",
+  "category": "ar",
+  "action": "hitscan",
+  "damage": 10,
+  "cooldown": 4,
+  "magazine": 24,
+  "reload_ticks": 40,
+  "range": 64,
+  "spread": 1,
+  "automatic": true,
+  "burst": 1,
+  "splash_damage": 0,
+  "splash_radius": 0
+}

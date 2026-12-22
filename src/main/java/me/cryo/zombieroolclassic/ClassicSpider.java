@@ -17,6 +17,8 @@ public final class ClassicSpider extends Spider {
     @Override public void push(Entity other){if(Content.enemy(other)&&Defense.nearDoor(this))return;super.push(other);}
     @Override public boolean removeWhenFarAway(double distance) { return false; }
     @Override public float getPickRadius(){return .35f;}
+    @Override public boolean onClimbable(){return false;}
+    @Override public void setClimbing(boolean climbing){super.setClimbing(false);}
     @Override public void aiStep() {
         super.aiStep();
         if (!level().isClientSide && tickCount % 20 == 0) Match.chase(this);

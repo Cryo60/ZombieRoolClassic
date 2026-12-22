@@ -31,8 +31,13 @@ public final class Defense {
         @Override public net.minecraft.world.InteractionResult use(BlockState s,Level l,BlockPos p,Player player,net.minecraft.world.InteractionHand hand,net.minecraft.world.phys.BlockHitResult hit){if(player.isCreative()&&player.isShiftKeyDown()&&player.getItemInHand(hand).isEmpty()&&l instanceof ServerLevel level){var base=lower(level,p);boolean open=!s.getValue(PERMANENT);for(var root:linked(level,base))for(var part:List.of(root,root.above())){var state=level.getBlockState(part);if(state.is(this))level.setBlockAndUpdate(part,state.setValue(PERMANENT,open).setValue(STAGE,open?0:5));}}return net.minecraft.world.InteractionResult.CONSUME;}
     }
     public static final class BrokenDoor extends Block {
-        public BrokenDoor(){super(BlockBehaviour.Properties.of().strength(-1,3600000).noOcclusion().isViewBlocking((s,l,p)->false));}
-        @Override public RenderShape getRenderShape(BlockState s){return RenderShape.INVISIBLE;}
+        public BrokenDoor(){
+            super(BlockBehaviour.Properties.of().strength(-1,3600000).noOcclusion().isViewBlocking((s,l,p)->false));
+            registerDefaultState(defaultBlockState().setValue(DoorBlock.FACING,Direction.NORTH).setValue(DoorBlock.HALF,DoubleBlockHalf.LOWER));
+        }
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> builder){
+            builder.add(DoorBlock.FACING,DoorBlock.HALF);
+        }
         @Override public VoxelShape getCollisionShape(BlockState s,BlockGetter l,BlockPos p,CollisionContext c){return c instanceof EntityCollisionContext e&&e.getEntity() instanceof Player player&&!player.isSpectator()&&!player.isCreative()?Shapes.block():Shapes.empty();}
         @Override public BlockPathTypes getBlockPathType(BlockState s,BlockGetter l,BlockPos p,Mob mob){return l.getBlockState(p.below()).is(this)?BlockPathTypes.OPEN:BlockPathTypes.WALKABLE;}
         @Override public boolean isPathfindable(BlockState s,BlockGetter l,BlockPos p,PathComputationType type){return true;}
@@ -54,7 +59,7 @@ public final class Defense {
         if(found==null){mob.getPersistentData().remove("ClassicDefenseContact");return;}if(level.getBlockState(found).is(Content.BARRICADE.get()))found=linked(level,found).stream().min(BlockPos::compareTo).orElse(found);var state=level.getBlockState(found);var map=ClassicMap.get(level);map.remember(level,found);map.remember(level,found.above());
         long now=level.getGameTime();var contact=mob.getPersistentData();if(contact.getLong("ClassicDefensePos")!=found.asLong()||!contact.contains("ClassicDefenseContact")){contact.putLong("ClassicDefensePos",found.asLong());contact.putLong("ClassicDefenseContact",now);return;}if(now-contact.getLong("ClassicDefenseContact")<60)return;contact.putLong("ClassicDefenseContact",now);level.broadcastEntityEvent(mob,(byte)4);
         if(state.is(Content.BARRICADE.get()))stage(level,found,state.getValue(STAGE)-1);
-        else {String key="ClassicDoorHits";var data=mob.getPersistentData();long packed=found.asLong();int hits=data.getLong("ClassicDoorPos")==packed?data.getInt(key)+1:1;data.putLong("ClassicDoorPos",packed);data.putInt(key,hits);if(hits>=5){level.setBlock(found,Content.BROKEN_DOOR.get().defaultBlockState(),2|16|32);level.setBlock(found.above(),Content.BROKEN_DOOR.get().defaultBlockState(),2|16|32);data.remove(key);}}
+        else {String key="ClassicDoorHits";var data=mob.getPersistentData();long packed=found.asLong();int hits=data.getLong("ClassicDoorPos")==packed?data.getInt(key)+1:1;data.putLong("ClassicDoorPos",packed);data.putInt(key,hits);if(hits>=5){var frame=Content.BROKEN_DOOR.get().defaultBlockState().setValue(DoorBlock.FACING,state.getValue(DoorBlock.FACING));level.setBlock(found,frame,2|16|32);level.setBlock(found.above(),frame.setValue(DoorBlock.HALF,DoubleBlockHalf.UPPER),2|16|32);data.remove(key);}}
         level.levelEvent(1019,found,0);
     }
 }

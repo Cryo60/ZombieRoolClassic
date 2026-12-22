@@ -12,6 +12,7 @@ import net.minecraft.world.phys.shapes.*;
 public class TechnicalBlock extends Block {
     public TechnicalBlock(){this(false);}
     protected TechnicalBlock(boolean wall){super(properties(wall));}
+    protected TechnicalBlock(BlockBehaviour.Properties properties){super(properties);}
     private static BlockBehaviour.Properties properties(boolean wall){var p=BlockBehaviour.Properties.of().strength(-1,3600000).noOcclusion().isSuffocating((s,l,b)->false).isViewBlocking((s,l,b)->false);return wall?p:p.noCollission();}
     @Override public RenderShape getRenderShape(BlockState state){return ClientState.showTechnical?RenderShape.MODEL:RenderShape.INVISIBLE;}
     @Override public VoxelShape getShape(BlockState s,BlockGetter l,BlockPos p,CollisionContext c){return c instanceof EntityCollisionContext e&&e.getEntity() instanceof Player player&&!player.isCreative()?Shapes.empty():Shapes.block();}

@@ -1,0 +1,16 @@
+{
+  "id": "smg",
+  "name": "Smg",
+  "category": "smg",
+  "action": "hitscan",
+  "damage": 8,
+  "cooldown": 3,
+  "magazine": 32,
+  "reload_ticks": 40,
+  "range": 64,
+  "spread": 1,
+  "automatic": true,
+  "burst": 1,
+  "splash_damage": 0,
+  "splash_radius": 0
+}

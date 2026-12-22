@@ -23,6 +23,7 @@ public final class LuaScripts {
         private final ArrayList<Frame> frames=new ArrayList<>();
         private int remaining,apiCalls,nativeCalls,writes,allocations;
         private final ServerLevel level;
+        private final Map<String,List<java.util.function.Predicate<net.minecraft.world.level.block.state.BlockState>>> contactRules=new HashMap<>();
         public Budget(){this(null);}
         Budget(ServerLevel level){this.level=level;}
         private long deadline,stringBytes;
@@ -76,9 +77,23 @@ public final class LuaScripts {
         } catch (java.io.IOException e) { com.mojang.logging.LogUtils.getLogger().warn("Chargement Lua Classic", e); }
         LOADED.put(level, scripts);
     }
-    private static LuaTable api(ServerLevel level,Budget budget) {
+    static LuaTable api(ServerLevel level,Budget budget) {
         var table = new LuaTable();
-        table.set("api_version",LuaValue.valueOf(1));
+        table.set("api_version",LuaValue.valueOf(2));
+        table.set("break_on_contact",new TwoArgFunction(){@Override public LuaValue call(LuaValue kind,LuaValue selectors){
+            budget.api();String enemy=kind.checkjstring();
+            if(!Set.of("spider","zombie").contains(enemy))throw new LuaError("Expected spider or zombie");
+            var entries=selectors.checktable();if(entries.rawlen()>64)throw new LuaError("At most 64 block selectors");
+            var rules=new ArrayList<java.util.function.Predicate<net.minecraft.world.level.block.state.BlockState>>();
+            for(int i=1;i<=entries.rawlen();i++){
+                String selector=entries.get(i).checkjstring();boolean tag=selector.startsWith("#");
+                var id=ResourceLocation.tryParse(tag?selector.substring(1):selector);
+                if(id==null)throw new LuaError("Invalid block selector");
+                if(tag){var key=net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK,id);rules.add(state->state.is(key));}
+                else {if(!ForgeRegistries.BLOCKS.containsKey(id))throw new LuaError("Unknown block: "+id);var block=ForgeRegistries.BLOCKS.getValue(id);rules.add(state->state.is(block));}
+            }
+            budget.contactRules.put(enemy,List.copyOf(rules));return NIL;
+        }});
         table.set("wave",new ZeroArgFunction() { @Override public LuaValue call() { budget.api();return LuaValue.valueOf(Match.get(level).wave); }});
         table.set("enemies",new ZeroArgFunction() { @Override public LuaValue call() { budget.api();var m=Match.get(level); return LuaValue.valueOf(m.remaining+m.enemies.size()); }});
         table.set("message", new OneArgFunction() { @Override public LuaValue call(LuaValue text) {
@@ -94,14 +109,29 @@ public final class LuaScripts {
             if (GunSpec.BUILTIN.containsKey(id) || Packs.get(level).custom.containsKey(id)) { stack = GunItem.stack(id); count = 1; }
             else {
                 ResourceLocation key = ResourceLocation.tryParse(id); Item item = key == null ? Items.AIR : ForgeRegistries.ITEMS.getValue(key);
-                if (item == null || !Set.of(Items.ROTTEN_FLESH, Items.ARROW, Items.IRON_INGOT, Items.POTATO, Items.CARROT, Content.GRENADE.get()).contains(item)) throw new LuaError("Item non autorisé dans Classic");
+                if (item == null || (!VanillaArsenal.supports(new ItemStack(item))&&!Set.of(Items.ROTTEN_FLESH, Items.ARROW, Items.IRON_INGOT, Items.POTATO, Items.CARROT, Content.GRENADE.get()).contains(item))) throw new LuaError("Item non autorisé dans Classic");
                 stack = new ItemStack(item);
             }
-            stack.setCount(Math.min(count, stack.getMaxStackSize())); GunItem.prepare(level, stack);
+            stack.setCount(Math.min(count, stack.getMaxStackSize())); GunItem.prepare(level, stack);VanillaArsenal.prepare(stack);
             if(Loadout.playing(player)){if(!Loadout.absorb(player,stack))Loadout.give(player,stack);return LuaValue.TRUE;}
             return LuaValue.valueOf(Payment.room(player, stack) && player.getInventory().add(stack));
         }});
+        LuaGameplay.install(table,level,budget);
         return table;
+    }
+    /** Lua declares map-local contact rules; the engine evaluates their collision shapes. */
+    public static void enemyContact(net.minecraft.world.entity.Mob mob){
+        if(!(mob.level() instanceof ServerLevel level)||!mob.isAlive()||!Content.enemy(mob)||!Match.get(level).active)return;
+        if(!LOADED.containsKey(level))reload(level);
+        String kind=mob instanceof ClassicSpider?"spider":"zombie";
+        var rules=new ArrayList<java.util.function.Predicate<net.minecraft.world.level.block.state.BlockState>>();
+        for(var script:LOADED.get(level))rules.addAll(script.budget.contactRules.getOrDefault(kind,List.of()));
+        if(rules.isEmpty())return;
+        var contact=mob.getBoundingBox().inflate(.01);
+        for(var pos:net.minecraft.core.BlockPos.betweenClosed(net.minecraft.core.BlockPos.containing(contact.minX,contact.minY,contact.minZ),net.minecraft.core.BlockPos.containing(contact.maxX,contact.maxY,contact.maxZ))){
+            var state=level.getBlockState(pos);if(rules.stream().noneMatch(rule->rule.test(state)))continue;
+            for(var box:state.getCollisionShape(level,pos,net.minecraft.world.phys.shapes.CollisionContext.of(mob)).toAabbs())if(box.move(pos).intersects(contact)){level.destroyBlock(pos,false,mob);break;}
+        }
     }
     private static long[] quota(ServerLevel level){
         var quota=THROTTLE.computeIfAbsent(level,k->new long[]{-1,0,0,0,0});

@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/handheld",
   "textures": {
-    "layer0": "zombierool_classic:block/texture_4"
+    "layer0": "zombierool_classic:block/texture_4_door_item"
   }
 }

@@ -21,3 +21,4 @@ logs/
 /local-assets/worlds/
 /.run/
 /build-map-fix/
+/tools/__pycache__/

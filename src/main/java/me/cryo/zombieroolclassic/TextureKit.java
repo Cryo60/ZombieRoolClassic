@@ -11,6 +11,13 @@ import java.nio.file.*;
 import java.util.*;
 
 public final class TextureKit {
+    /** Door atlases contain top then bottom; two rows form one complete door frame. */
+    public static int doorRow(int width,int height,int frame,boolean bottom){return height>=width*2?(Math.floorMod(frame,Math.max(1,height/(width*2)))*2+(bottom?1:0))*width:0;}
+    public static int importSlot(String[] names,String name){for(int i=0;i<names.length;i++)if(name.equals(names[i]))return i;for(int i=0;i<names.length;i++)if(names[i]==null||names[i].isBlank())return i;return -1;}
+
+    public static int textureSlot(Item item){var id=ForgeRegistries.ITEMS.getKey(item);if(id==null||!id.getNamespace().equals(Content.ID)||!id.getPath().matches("texture_[0-9]+(?:_.*)?"))return -1;return Integer.parseInt(id.getPath().split("_")[1]);}
+    public static boolean registeredTexture(Item item){int slot=textureSlot(item);return slot>=0&&slot<ClientState.kit.names().length&&ClientState.kit.names()[slot]!=null&&!ClientState.kit.names()[slot].isBlank();}
+    public static ItemStack catalogStack(Item item){var stack=new ItemStack(item);if(registeredTexture(item)){var path=ForgeRegistries.ITEMS.getKey(item).getPath();int slot=textureSlot(item);String shape=path.substring(("texture_"+slot).length());stack.setHoverName(net.minecraft.network.chat.Component.literal(ClientState.kit.names()[slot]+(shape.isEmpty()?"":" · "+shape.substring(1))));}return stack;}
     public static final List<String> SHAPES=List.of("cube","stairs","slab","fence","wall","pane","door","head","water","item");
     public static final Map<String,SoundType> SOUNDS=new LinkedHashMap<>();
     static {

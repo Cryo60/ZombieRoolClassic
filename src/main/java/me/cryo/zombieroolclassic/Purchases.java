@@ -4,7 +4,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.*;
 import net.minecraft.world.item.*;
-import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import java.util.*;
@@ -36,19 +35,13 @@ public final class Purchases {
     }
     public static void punch(ServerPlayer p, BlockPos pos) {
         if (!Match.get(p.serverLevel()).active || p.isSpectator()) return;
-        if(!p.serverLevel().hasNeighborSignal(pos)){Match.tell(p,"Pack-a-Punch : courant redstone requis.");return;}
+        if(!ClassicMachines.punchPowered(p.serverLevel(),pos)){Match.tell(p,"Pack-a-Punch : courant redstone requis.");return;}
         var stack = p.getMainHandItem();
         if (!punchable(stack)) { Match.tell(p, "Tiens une arme pour l'améliorer."); return; }
-        if (stack.getOrCreateTag().getBoolean("ClassicPunched")) { Match.tell(p, "Cette arme est déjà améliorée."); return; }
-        if (!me.cryo.zombieroolclassic.api.ClassicApi.tryPayment(p,me.cryo.zombieroolclassic.api.ClassicEvents.PurchaseKind.PACK_A_PUNCH,ClassicMap.get(p.serverLevel()).punchPrice,stack)) return;
-        stack.getOrCreateTag().putBoolean("ClassicPunched", true);
-        if (!(stack.getItem() instanceof GunItem)) {
-            if (stack.getItem() instanceof BowItem) stack.enchant(Enchantments.POWER_ARROWS, 5);
-            else if (stack.getItem() instanceof CrossbowItem) { stack.enchant(Enchantments.QUICK_CHARGE, 3); stack.enchant(Enchantments.MULTISHOT, 1); }
-            else stack.enchant(Enchantments.SHARPNESS, 5);
-
-        }
-        stack.setHoverName(net.minecraft.network.chat.Component.literal(stack.getHoverName().getString() + " [Pack-a-Punch]").withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE));
+        int previous=Upgrades.tier(stack);if(previous>=Upgrades.MAX_TIER){Match.tell(p,net.minecraft.network.chat.Component.translatable("zrc.punch.max"));return;}
+        int cost=previous==0?ClassicMap.get(p.serverLevel()).punchPrice:Upgrades.TIER_PRICE;
+        if(!me.cryo.zombieroolclassic.api.ClassicApi.tryPayment(p,me.cryo.zombieroolclassic.api.ClassicEvents.PurchaseKind.PACK_A_PUNCH,cost,stack))return;
+        Upgrades.apply(p.serverLevel(),stack,previous+1);
         p.getInventory().setChanged();
         p.serverLevel().playSound(null, pos, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS, 1, 1);
     }

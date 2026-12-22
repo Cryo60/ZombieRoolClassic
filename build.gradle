@@ -57,6 +57,7 @@ dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
     implementation fg.deobf('maven.modrinth:legacy4j:wfc6kTYb')
     implementation fg.deobf('maven.modrinth:factory-api:nBiAgIKy')
+    compileOnly fg.deobf('maven.modrinth:embeddium:UTbfe5d1')
     runtimeOnly fg.deobf('maven.modrinth:effortless-building:VczKVetv')
     runtimeOnly fg.deobf('dev.engine-room.flywheel:flywheel-forge-1.20.1:1.0.6-beta-266')
     runtimeOnly fg.deobf('net.createmod.ponder:Ponder-Forge-1.20.1:1.0.91')
@@ -67,6 +68,11 @@ dependencies {
     }
 }
 tasks.named('processResources', ProcessResources).configure {
+    def worldsDir = layout.projectDirectory.dir('local-assets/worlds')
+    from(worldsDir) {
+        into 'zrc-worlds'
+        include 'index.txt', 'zrc_castle.zip', 'zrc_classic.zip', 'zrc_pizzeria.zip', 'zrc_village.zip'
+    }
     exclude 'assets/zombierool_classic/presets/zombierool/textures/**'
     inputs.property 'mod_version', mod_version
     filesMatching('META-INF/mods.toml') { expand mod_version: mod_version }
@@ -76,7 +82,27 @@ tasks.named('jar').configure { finalizedBy 'reobfJar' }
 jarJar.enable()
 tasks.named('jar').configure { archiveClassifier = 'slim' }
 tasks.named('jarJar').configure { archiveClassifier = ''; finalizedBy 'reobfJarJar' }
-tasks.named('build').configure { dependsOn 'reobfJarJar' }
+// MixinGradle creates its refmap in compileJava's temporary directory.
+tasks.named('compileJava', JavaCompile).configure {
+    outputs.doNotCacheIf('Mixin refmap is generated outside cached class outputs') { true }
+    outputs.upToDateWhen { file("${temporaryDir}/classic.refmap.json").isFile() }
+}
+
+tasks.register('verifyProductionJar') {
+    dependsOn 'reobfJarJar'
+    doLast {
+        def archive = tasks.named('jarJar').get().archiveFile.get().asFile
+        new java.util.zip.ZipFile(archive).withCloseable { jar ->
+            def refmap = jar.getEntry('classic.refmap.json')
+            if (refmap == null) throw new GradleException("Missing classic.refmap.json in ${archive.name}")
+            def mappings = jar.getInputStream(refmap).withCloseable { new groovy.json.JsonSlurper().parse(it) }
+            if (!mappings.mappings?.keySet()?.any { it.endsWith('/FleshPhasingMixin') }) {
+                throw new GradleException("Missing FleshPhasingMixin mappings in ${archive.name}")
+            }
+        }
+    }
+}
+tasks.named('build').configure { dependsOn 'verifyProductionJar' }
 mixin {
     add sourceSets.main, 'classic.refmap.json'
     config 'classic.mixins.json'

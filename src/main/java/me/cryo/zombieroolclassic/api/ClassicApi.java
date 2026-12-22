@@ -24,7 +24,7 @@ public final class ClassicApi {
     public static void start(ServerLevel level) { serverThread(level); Match.get(level).start(); }
     public static void stop(ServerLevel level) { serverThread(level); Match.get(level).stop(); }
     public static List<GunSpec> weapons(ServerLevel level) {
-        serverThread(level); var result=new ArrayList<>(GunSpec.BUILTIN.values()); result.addAll(Packs.get(level).custom.values()); return List.copyOf(result);
+        serverThread(level); return List.copyOf(Packs.get(level).definitions.values());
     }
     public static ItemStack createWeapon(ServerLevel level,String id) {
         serverThread(level);

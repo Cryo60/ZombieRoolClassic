@@ -14,12 +14,18 @@ import net.minecraft.world.phys.*;
 import java.util.*;
 
 public final class GunItem extends Item {
+    private static final UUID DAMAGE_ATTRIBUTE=UUID.fromString("498e7b8b-5ab5-401e-afbd-038c9e374ad4");
+    @Override public com.google.common.collect.Multimap<net.minecraft.world.entity.ai.attributes.Attribute,net.minecraft.world.entity.ai.attributes.AttributeModifier> getAttributeModifiers(EquipmentSlot slot,ItemStack stack){
+        if(slot!=EquipmentSlot.MAINHAND)return super.getAttributeModifiers(slot,stack);
+        double damage=stack.getOrCreateTag().contains("ClassicBaseDamage")?stack.getTag().getDouble("ClassicBaseDamage"):spec(null,stack).damage();damage*=Upgrades.multiplier(stack);
+        return com.google.common.collect.ImmutableMultimap.of(Content.RANGED_DAMAGE.get(),new net.minecraft.world.entity.ai.attributes.AttributeModifier(DAMAGE_ATTRIBUTE,"Classic ranged damage",damage,net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION));
+    }
     public final String id;
     public GunItem(String id) { super(new Item.Properties().stacksTo(1)); this.id = id; }
     public static String identity(ItemStack stack) { return stack.getTag() != null && stack.getTag().contains("ClassicGun") ? stack.getTag().getString("ClassicGun") : ((GunItem)stack.getItem()).id; }
     public static GunSpec spec(Level level, ItemStack stack) {
         String id = identity(stack);
-        var custom = level instanceof ServerLevel server ? Packs.get(server).custom : ClientState.guns;
+        var custom = level instanceof ServerLevel server ? Packs.get(server).definitions : ClientState.guns;
         return custom.getOrDefault(id, GunSpec.BUILTIN.getOrDefault(id, GunSpec.BUILTIN.get("pistol")));
     }
     public static ItemStack stack(String id) {
@@ -29,7 +35,8 @@ public final class GunItem extends Item {
     }
     public static void prepare(ServerLevel level, ItemStack stack) {
         if (!(stack.getItem() instanceof GunItem)) return;
-        var spec = spec(level, stack); stack.setHoverName((GunSpec.BUILTIN.containsKey(spec.id())?Component.translatable("item."+Content.ID+"."+spec.id()):Component.literal(spec.name())).append(stack.getOrCreateTag().getBoolean("ClassicPunched")?" [Pack-a-Punch]":""));
+        stack.getOrCreateTag().putDouble("ClassicBaseDamage",spec(level,stack).damage());
+        var spec = spec(level, stack); stack.setHoverName((GunSpec.BUILTIN.containsKey(spec.id())?Component.translatable("item."+Content.ID+"."+spec.id()):Component.literal(spec.name())).append(Upgrades.suffix(stack)));
         if (spec.model() > 0) stack.getOrCreateTag().putInt("CustomModelData", spec.model());
     }
     public static int ammo(ItemStack stack, GunSpec spec) { return Math.max(0, Math.min(spec.magazine(), stack.getOrCreateTag().contains("ClassicAmmo") ? stack.getTag().getInt("ClassicAmmo") : spec.magazine())); }
@@ -76,10 +83,10 @@ public final class GunItem extends Item {
         else stack.getOrCreateTag().putInt("ClassicBurst",stack.getOrCreateTag().getInt("ClassicBurst")-1);
         stack.getOrCreateTag().putLong("ClassicBurstAt",p.level().getGameTime()+2);
         if (!p.isCreative()) stack.getOrCreateTag().putInt("ClassicAmmo", ammo(stack, spec) - 1);
-        var level = p.serverLevel(); float damage = spec.damage() * (stack.getOrCreateTag().getBoolean("ClassicPunched") ? 2 : 1);
+        var level = p.serverLevel(); float damage = spec.damage() * Upgrades.multiplier(stack);
         MuzzleFlash.shoot(p);
-        if (spec.action().equals("rocket")) ClassicExplosive.launch(p, true, damage);
-        else if(spec.action().equals("ray"))ClassicExplosive.launchRay(p,damage);
+        if (spec.action().equals("rocket")) ClassicExplosive.launch(p,true,damage,spec.splashDamage()*Upgrades.multiplier(stack),spec.splashRadius());
+        else if(spec.action().equals("ray"))ClassicExplosive.launchRay(p,damage,spec.splashDamage()*Upgrades.multiplier(stack),spec.splashRadius());
         else {
             Vec3 from = p.getEyePosition(), look = p.getLookAngle();
             double spread = spec.spread() * .017453;

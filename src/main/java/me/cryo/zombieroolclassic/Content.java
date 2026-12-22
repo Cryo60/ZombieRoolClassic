@@ -16,6 +16,8 @@ public final class Content {
     public static final String ID = ZombieRoolClassic.MOD_ID;
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, ID);
     public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, ID);
+    public static final DeferredRegister<net.minecraft.world.entity.ai.attributes.Attribute> ATTRIBUTES=DeferredRegister.create(ForgeRegistries.ATTRIBUTES,ID);
+    public static final RegistryObject<net.minecraft.world.entity.ai.attributes.Attribute> RANGED_DAMAGE=ATTRIBUTES.register("ranged_damage",()->new net.minecraft.world.entity.ai.attributes.RangedAttribute("attribute.name.zombierool_classic.ranged_damage",0,0,10000).setSyncable(true));
     public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, ID);
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, ID);
     public static final DeferredRegister<net.minecraft.sounds.SoundEvent> SOUNDS=DeferredRegister.create(ForgeRegistries.SOUND_EVENTS,ID);
@@ -46,6 +48,17 @@ public final class Content {
     public static final RegistryObject<Block> BROKEN_DOOR=BLOCKS.register("broken_door",Defense.BrokenDoor::new);
     public static final RegistryObject<Block> OBSTACLE = block("buyable_obstacle", () -> new ShopBlock(false));
     public static final RegistryObject<Block> WEAPON = block("buyable_weapon", () -> new ShopBlock(true));
+    public static final RegistryObject<Block> TRAP_CONTROL=block("trap_control",()->new Traps.TrapBlock(Traps.Kind.CONTROL));
+    public static final RegistryObject<Block> SPIKE_TRAP=block("spike_trap",()->new Traps.TrapBlock(Traps.Kind.SPIKES));
+    public static final RegistryObject<Block> ELECTRIC_TRAP=block("electric_trap",()->new Traps.TrapBlock(Traps.Kind.ELECTRIC));
+    public static final RegistryObject<Block> FIRE_TRAP=block("fire_trap",()->new Traps.TrapBlock(Traps.Kind.FIRE));
+    public static final RegistryObject<BlockEntityType<Traps.Data>> TRAP_DATA=BLOCK_ENTITIES.register("trap",()->BlockEntityType.Builder.of(Traps.Data::new,TRAP_CONTROL.get(),SPIKE_TRAP.get(),ELECTRIC_TRAP.get(),FIRE_TRAP.get()).build(null));
+    public static final RegistryObject<Block> MYSTERY_BOX=machine("mystery_box",ClassicMachines.Box::new);
+    public static final RegistryObject<Block> ALPHA_ACTIVATOR=block("alpha_activator",AlphaActivatorBlock::new);
+    public static final RegistryObject<Block> ALPHA_RECEPTOR=block("alpha_receptor",AlphaReceptorBlock::new);
+    public static final RegistryObject<Block> PACK_A_PUNCH=machine("pack_a_punch",ClassicMachines.Punch::new);
+    public static final RegistryObject<BlockEntityType<ClassicMachines.BoxData>> MYSTERY_DATA=BLOCK_ENTITIES.register("mystery_box",()->BlockEntityType.Builder.of(ClassicMachines.BoxData::new,MYSTERY_BOX.get()).build(null));
+    public static final RegistryObject<BlockEntityType<ClassicMachines.PunchData>> PUNCH_DATA=BLOCK_ENTITIES.register("pack_a_punch",()->BlockEntityType.Builder.of(ClassicMachines.PunchData::new,PACK_A_PUNCH.get()).build(null));
     public static final RegistryObject<BlockEntityType<ShopBlock.Data>> SHOP_DATA = BLOCK_ENTITIES.register("shop",
         () -> BlockEntityType.Builder.of(ShopBlock.Data::new, OBSTACLE.get(), WEAPON.get()).build(null));
     public static final RegistryObject<EntityType<ClassicZombie>> ZOMBIE = ENTITIES.register("zombie",
@@ -57,7 +70,7 @@ public final class Content {
     public static final int TEXTURE_SLOTS = 32;
     public static final List<RegistryObject<Block>> TEXTURE_BLOCKS = new ArrayList<>();
     static {
-        for (String name : List.of("pistol", "assault_rifle", "heavy_rifle", "light_rifle", "sniper_rifle", "rocket_launcher", "battle_rifle", "bolt_action_rifle", "raygun", "service_rifle", "bullpup_rifle", "magnum")) {
+        for (String name : List.of("pistol", "assault_rifle", "heavy_rifle", "light_rifle", "sniper_rifle", "rocket_launcher", "battle_rifle", "bolt_action_rifle", "raygun", "service_rifle", "bullpup_rifle", "magnum", "smg", "lmg")) {
             GUNS.put(name, ITEMS.register(name, () -> new GunItem(name)));
         }
         for(var bonus:Bonuses.Kind.values())BONUSES.put(bonus,ITEMS.register(bonus.id()+"_bonus",()->new BonusItem(bonus)));
@@ -78,21 +91,26 @@ public final class Content {
         }
         TABS.register("classic", () -> CreativeModeTab.builder().title(Component.literal("ZombieRool Classic"))
             .icon(() -> new ItemStack(GUNS.get("pistol").get())).displayItems((params, out) -> {
-                BONUSES.values().forEach(i->out.accept(i.get()));out.accept(AMMO_BAG.get());PERK_MACHINES.values().forEach(b->out.accept(b.get()));GUNS.values().forEach(g -> out.accept(g.get())); out.accept(GRENADE.get());out.accept(TEXTURE_KIT.get());
-                for (var b : List.of(PLAYER_SPAWNER, ZOMBIE_SPAWNER, SPIDER_SPAWNER, RESTRICT, OBSTACLE, WEAPON,BARRICADE)) out.accept(b.get());
-                for(var b:BLOCKS.getEntries())if(b.getId().getPath().startsWith("texture_")&&!b.getId().getPath().endsWith("_water"))out.accept(b.get());
+                PERK_MACHINES.values().forEach(b->out.accept(b.get()));GUNS.values().forEach(g -> out.accept(g.get())); out.accept(GRENADE.get());out.accept(TEXTURE_KIT.get());
+                for (var b : List.of(PLAYER_SPAWNER, ZOMBIE_SPAWNER, SPIDER_SPAWNER, RESTRICT, OBSTACLE, WEAPON,BARRICADE,MYSTERY_BOX,PACK_A_PUNCH,ALPHA_ACTIVATOR,ALPHA_RECEPTOR,TRAP_CONTROL,SPIKE_TRAP,ELECTRIC_TRAP,FIRE_TRAP)) out.accept(b.get());
+                for(var b:BLOCKS.getEntries())if(!b.getId().getPath().endsWith("_water")&&TextureKit.registeredTexture(b.get().asItem()))out.accept(TextureKit.catalogStack(b.get().asItem()));
             }).build());
     }
     private static BlockBehaviour.Properties decor() { return BlockBehaviour.Properties.of().strength(2).sound(SoundType.STONE); }
+    private static RegistryObject<Block> machine(String name,Supplier<Block> factory){var block=BLOCKS.register(name,factory);ITEMS.register(name,()->new BlockItem(block.get(),new Item.Properties()){
+        @Override public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer){consumer.accept(new net.minecraftforge.client.extensions.common.IClientItemExtensions(){@Override public net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer getCustomRenderer(){return MachineRenderers.itemRenderer();}});}
+    });return block;}
     private static RegistryObject<Block> block(String name, Supplier<Block> factory) {
         var result = BLOCKS.register(name, factory);
         ITEMS.register(name, () -> (result.get() instanceof DoorBlock||result.get() instanceof PerkMachine)?new DoubleHighBlockItem(result.get(),new Item.Properties()):new BlockItem(result.get(), new Item.Properties()));
         return result;
     }
     public static void register(IEventBus bus) {
+        ATTRIBUTES.register(bus);
         TextureWater.register(bus);MENUS.register(bus);
         ITEMS.register(bus); BLOCKS.register(bus); ENTITIES.register(bus); BLOCK_ENTITIES.register(bus); TABS.register(bus);SOUNDS.register(bus);
         bus.addListener(Content::attributes);
+        bus.addListener((net.minecraftforge.event.entity.EntityAttributeModificationEvent event)->event.add(EntityType.PLAYER,RANGED_DAMAGE.get()));
     }
     private static void attributes(EntityAttributeCreationEvent e) {
         e.put(ZOMBIE.get(), ClassicZombie.createAttributes().build());
